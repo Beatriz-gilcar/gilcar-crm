@@ -6,6 +6,7 @@ import { ConfirmButton } from '@/components/ConfirmButton'
 import { mesAtualISO, mesRange, semestreAtual, mesLabel, metaColor } from '@/lib/metas'
 import { formatBRL } from '@/lib/ordens'
 import { podeVerTudo } from '@/lib/membros'
+import { classificacaoNota } from '@/lib/avaliacaoGerente'
 import { salvarAvaliacao, excluirAvaliacao } from '../actions'
 
 type ProfileSummary = { nome: string; cargo: string }
@@ -15,6 +16,7 @@ type ChecklistRow = { percentual_sim: number }
 type ConsultorRow = { id: string; nome: string }
 type ProgressoRow = { consultor_id: string; aprovado_em: string | null }
 type Avaliacao = { id: string; periodo: string; nota: number | null; comentario: string | null; updated_at: string; avaliador: { nome: string } | null }
+type AvaliacaoCompletaResumo = { id: string; periodo: string; nota_final: number | null; updated_at: string }
 
 export default async function AvaliacaoGerenteDetalhePage({
   params,
@@ -70,6 +72,7 @@ export default async function AvaliacaoGerenteDetalhePage({
     { data: consultoresData },
     { count: totalModulosAtivos },
     { data: avaliacoesData },
+    { data: avaliacoesCompletasData },
   ] = await Promise.all([
     gerente.unidade_id
       ? supabase.from('metas').select('valor_meta').eq('tipo', 'vendas').eq('periodo', mes).eq('escopo', 'unidade').eq('unidade_id', gerente.unidade_id).maybeSingle<{ valor_meta: number }>()
@@ -89,6 +92,12 @@ export default async function AvaliacaoGerenteDetalhePage({
       .eq('gerente_id', gerente.id)
       .order('periodo', { ascending: false })
       .overrideTypes<Avaliacao[]>(),
+    supabase
+      .from('avaliacoes_gerente_completas')
+      .select('id, periodo, nota_final, updated_at')
+      .eq('gerente_id', gerente.id)
+      .order('periodo', { ascending: false })
+      .overrideTypes<AvaliacaoCompletaResumo[]>(),
   ])
 
   const meta = metaData?.valor_meta ?? 0
@@ -117,6 +126,7 @@ export default async function AvaliacaoGerenteDetalhePage({
   }
 
   const avaliacoes = avaliacoesData ?? []
+  const avaliacoesCompletas = avaliacoesCompletasData ?? []
   const periodoAtual = semestreAtual()
   const avaliacaoAtual = avaliacoes.find((a) => a.periodo === periodoAtual)
 
@@ -254,6 +264,40 @@ export default async function AvaliacaoGerenteDetalhePage({
                     </p>
                   </div>
                 ))
+              )}
+            </div>
+          </div>
+
+          <div className="mt-6">
+            <div className="sec-header">
+              <div className="sec-title">Avaliação completa (semestral)</div>
+            </div>
+            <p className="mb-3 text-[.72rem] normal-case text-[var(--text-muted)]">
+              Formulário completo — resultados, competências, visão da equipe e plano de ação.
+            </p>
+            <Link href={`/avaliacao-gerentes/${gerente.id}/completa/novo`} className="btn btn-outline btn-sm">
+              + Nova avaliação completa
+            </Link>
+            <div className="mt-3 sec-body" style={{ padding: 0 }}>
+              {avaliacoesCompletas.length === 0 ? (
+                <div className="empty-state">Nenhuma avaliação completa registrada ainda.</div>
+              ) : (
+                avaliacoesCompletas.map((a) => {
+                  const classificacao = classificacaoNota(a.nota_final)
+                  return (
+                    <Link
+                      key={a.id}
+                      href={`/avaliacao-gerentes/${gerente.id}/completa/${a.id}`}
+                      className="flex items-center justify-between gap-3 border-t border-[var(--border)] px-4 py-2.5 first:border-t-0 hover:bg-white/[.02]"
+                    >
+                      <span className="normal-case text-white">{a.periodo}</span>
+                      <span className="text-[.78rem] font-bold" style={{ color: classificacao?.cor }}>
+                        {a.nota_final !== null ? a.nota_final.toFixed(2) : '—'}
+                        {classificacao ? ` · ${classificacao.label}` : ''}
+                      </span>
+                    </Link>
+                  )
+                })
               )}
             </div>
           </div>
