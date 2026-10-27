@@ -45,6 +45,7 @@ export default async function AvaliacaoGerentesPage() {
     .select('id, nome, unidade_id, unidades(nome)')
     .in('cargo', ['gerente', 'supervisor'])
     .eq('ativo', true)
+    .eq('oculto_avaliacao_gerentes', false)
     .order('nome')
     .overrideTypes<Gerente[]>()
   const gerentes = gerentesData ?? []
