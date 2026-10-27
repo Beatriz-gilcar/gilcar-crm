@@ -20,6 +20,7 @@ const ICONE: Record<string, string> = {
   sdr: '📞',
   admin: '⚙️',
   treinamento: '🎓',
+  'avaliacao-gerentes': '📊',
 }
 
 // Painel "Mais": reúne as abas menos usadas no dia a dia pra não estourar a

@@ -25,6 +25,7 @@ type NavKey =
   | 'pagamentos'
   | 'estoque-contagem'
   | 'treinamento'
+  | 'avaliacao-gerentes'
 
 // Abas usadas várias vezes por dia: continuam soltas no menu. O resto entra
 // no painel "Mais" (ver GRUPOS_MAIS) pra não estourar a largura — o nav
@@ -34,7 +35,7 @@ const FIXOS: NavKey[] = ['ficha', 'rotina', 'ordens', 'estoque', 'pos-venda', 'd
 const GRUPOS_MAIS: { titulo: string; chaves: NavKey[] }[] = [
   { titulo: 'Atendimento', chaves: ['status-do-dia', 'abastecimento'] },
   { titulo: 'Resultados', chaves: ['metas', 'premiacao', 'despesas', 'pagamentos', 'estoque-contagem'] },
-  { titulo: 'Equipe', chaves: ['mural', 'holerites-rh', 'sdr', 'admin', 'treinamento'] },
+  { titulo: 'Equipe', chaves: ['mural', 'holerites-rh', 'sdr', 'admin', 'treinamento', 'avaliacao-gerentes'] },
 ]
 
 export function Topbar({
@@ -137,6 +138,9 @@ export function Topbar({
     navItems.push({ key: 'sdr', href: '/sdr', label: 'SDR' })
     navItems.push({ key: 'admin', href: '/admin', label: 'Admin' })
     navItems.push({ key: 'pagamentos', href: '/pagamentos', label: 'Pagamentos' })
+    // Avaliação de desempenho dos gerentes: pedido explícito pra ser só do
+    // admin, nem o resto da gerência vê essa aba.
+    navItems.push({ key: 'avaliacao-gerentes', href: '/avaliacao-gerentes', label: 'Avaliação de Gerentes' })
   }
 
   if (gerenciaHolerites) {
