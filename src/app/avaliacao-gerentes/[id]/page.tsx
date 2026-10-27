@@ -52,7 +52,7 @@ export default async function AvaliacaoGerenteDetalhePage({
     .from('profiles')
     .select('id, nome, unidade_id, unidades(nome)')
     .eq('id', id)
-    .eq('cargo', 'gerente')
+    .in('cargo', ['gerente', 'supervisor'])
     .single<GerenteDetail>()
 
   if (!gerente) {

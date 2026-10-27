@@ -43,7 +43,7 @@ export default async function AvaliacaoGerentesPage() {
   const { data: gerentesData } = await supabase
     .from('profiles')
     .select('id, nome, unidade_id, unidades(nome)')
-    .eq('cargo', 'gerente')
+    .in('cargo', ['gerente', 'supervisor'])
     .eq('ativo', true)
     .order('nome')
     .overrideTypes<Gerente[]>()
