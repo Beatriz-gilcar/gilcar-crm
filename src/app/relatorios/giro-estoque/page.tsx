@@ -53,7 +53,11 @@ export default async function GiroEstoquePage() {
     .eq('id', user.id)
     .single<ProfileSummary>()
 
-  if (!profile?.ve_despesas) {
+  if (!profile) return null
+
+  // Admin sempre vê os relatórios, além de quem já tem ve_despesas (pedido
+  // explícito da usuária, separado da trava de /despesas).
+  if (profile.cargo !== 'admin' && !profile.ve_despesas) {
     redirect('/')
   }
 

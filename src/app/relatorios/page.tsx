@@ -38,12 +38,16 @@ export default async function RelatoriosPage() {
     .eq('id', user.id)
     .single<ProfileSummary>()
 
-  if (!profile?.ve_despesas) {
-    redirect('/')
-  }
+  if (!profile) return null
 
   const verTudo = podeVerTudo(profile.cargo)
   const isAdmin = profile.cargo === 'admin'
+
+  // Admin sempre vê os relatórios, além de quem já tem ve_despesas (pedido
+  // explícito da usuária, separado da trava de /despesas).
+  if (!isAdmin && !profile.ve_despesas) {
+    redirect('/')
+  }
 
   return (
     <>
