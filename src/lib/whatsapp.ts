@@ -17,6 +17,7 @@ export type TemplateNome =
   | 'ficha_enviada_aprovacao'
   | 'lembrete_vencendo'
   | 'ficha_pendente_cobranca'
+  | 'resumo_financeiro_diario'
 
 export type ResultadoEnvio =
   | { ok: true; id: string }

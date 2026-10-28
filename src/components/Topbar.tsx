@@ -26,6 +26,7 @@ type NavKey =
   | 'estoque-contagem'
   | 'treinamento'
   | 'avaliacao-gerentes'
+  | 'relatorios'
 
 // Abas usadas várias vezes por dia: continuam soltas no menu. O resto entra
 // no painel "Mais" (ver GRUPOS_MAIS) pra não estourar a largura — o nav
@@ -34,7 +35,7 @@ const FIXOS: NavKey[] = ['ficha', 'rotina', 'ordens', 'estoque', 'pos-venda', 'd
 
 const GRUPOS_MAIS: { titulo: string; chaves: NavKey[] }[] = [
   { titulo: 'Atendimento', chaves: ['status-do-dia', 'abastecimento'] },
-  { titulo: 'Resultados', chaves: ['metas', 'premiacao', 'despesas', 'pagamentos', 'estoque-contagem'] },
+  { titulo: 'Resultados', chaves: ['metas', 'premiacao', 'despesas', 'relatorios', 'pagamentos', 'estoque-contagem'] },
   { titulo: 'Equipe', chaves: ['mural', 'holerites-rh', 'sdr', 'admin', 'treinamento', 'avaliacao-gerentes'] },
 ]
 
@@ -149,6 +150,7 @@ export function Topbar({
 
   if (veDespesas) {
     navItems.push({ key: 'despesas', href: '/despesas', label: 'Despesas' })
+    navItems.push({ key: 'relatorios', href: '/relatorios', label: 'Relatórios' })
   }
 
   if (veContagemEstoque) {
