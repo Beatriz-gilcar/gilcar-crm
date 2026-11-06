@@ -4,7 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 import { Topbar } from '@/components/Topbar'
 import { podeVerTudo } from '@/lib/membros'
 import { ehMoto } from '@/lib/veiculos'
-import { buscarFeedAutocerto, normalizarPlaca } from '@/lib/autocerto'
+import { formatBRL } from '@/lib/ordens'
+import { buscarFeedAutocerto, normalizarPlaca, type VeiculoAutocerto } from '@/lib/autocerto'
 import { marcarItemContagem, marcarPorPlaca, finalizarContagem } from '../actions'
 
 type ProfileSummary = { nome: string; cargo: string; acesso_financeiro: boolean }
@@ -35,7 +36,7 @@ function GrupoHeader({ titulo, total }: { titulo: string; total: number }) {
   )
 }
 
-type FeedResult = { ok: boolean; placas: Set<string> }
+type FeedResult = { ok: boolean; placas: Set<string>; porPlaca: Map<string, VeiculoAutocerto> }
 
 function ItemLinha({
   item,
@@ -138,8 +139,12 @@ export default async function ContagemDetalhePage({
       .eq('contagem_id', contagem.id)
       .overrideTypes<ItemContagem[]>(),
     buscarFeedAutocerto()
-      .then((feed) => ({ ok: true as const, placas: new Set(feed.map((v) => v.placa)) }))
-      .catch(() => ({ ok: false as const, placas: new Set<string>() })),
+      .then((feed) => ({
+        ok: true as const,
+        placas: new Set(feed.map((v) => v.placa)),
+        porPlaca: new Map(feed.map((v) => [v.placa, v])),
+      }))
+      .catch(() => ({ ok: false as const, placas: new Set<string>(), porPlaca: new Map<string, VeiculoAutocerto>() })),
   ])
 
   const itens = itensData ?? []
@@ -155,6 +160,15 @@ export default async function ContagemDetalhePage({
   const encontrados = itens.filter((i) => i.conferido).length
   const naoEncontrados = itens.length - encontrados
   const aberta = !contagem.concluida
+
+  // Não achou no pátio mas o anúncio continua no ar lá fora — é o caso que
+  // mais importa agir: cliente liga pra carro que não tá mais na loja. Como
+  // o feed do Autocerto é só leitura, a baixa do anúncio é sempre manual.
+  const naoEncontradosAnunciados = itens
+    .filter((i) => !i.conferido)
+    .map((i) => ({ item: i, placa: normalizarPlaca(i.veiculos?.placa) }))
+    .filter((x) => x.placa && feedResult.porPlaca.has(x.placa))
+    .map((x) => ({ item: x.item, autocerto: feedResult.porPlaca.get(x.placa!)! }))
 
   return (
     <>
@@ -239,6 +253,42 @@ export default async function ContagemDetalhePage({
             <p className="mt-3 text-[.7rem] normal-case text-[var(--text-muted)]">
               Não deu pra consultar o Autocerto agora — a tag de anúncio fica indisponível, o resto funciona normal.
             </p>
+          )}
+
+          {naoEncontradosAnunciados.length > 0 && (
+            <div className="mt-4">
+              <div className="sec-header">
+                <div className="sec-title" style={{ color: 'var(--danger)' }}>
+                  ⚠️ Não encontrado no pátio, ainda anunciado no Autocerto ({naoEncontradosAnunciados.length})
+                </div>
+              </div>
+              <p className="mt-1 text-[.7rem] normal-case text-[var(--text-muted)]">
+                O feed do Autocerto é só leitura — tira esses anúncios do ar direto no painel do Autocerto.
+              </p>
+              <div className="mt-2 sec-body" style={{ padding: 0 }}>
+                {naoEncontradosAnunciados.map(({ item, autocerto }) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] px-4 py-2.5 first:border-t-0"
+                  >
+                    <div className="normal-case">
+                      <p className="text-white">
+                        {item.veiculos?.marca} {item.veiculos?.modelo}
+                        {item.veiculos?.placa && ` · ${item.veiculos.placa}`}
+                      </p>
+                      {autocerto.precoDecimal != null && (
+                        <p className="text-[.72rem] text-[var(--text-muted)]">Anunciado por {formatBRL(autocerto.precoDecimal)}</p>
+                      )}
+                    </div>
+                    {autocerto.linkAnuncio && (
+                      <a href={autocerto.linkAnuncio} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
+                        Ver anúncio
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
 
           <div className="chip-row mt-4">
