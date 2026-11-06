@@ -5,7 +5,7 @@ import { Topbar } from '@/components/Topbar'
 import { podeVerTudo } from '@/lib/membros'
 import { ehMoto } from '@/lib/veiculos'
 import { buscarFeedAutocerto, normalizarPlaca } from '@/lib/autocerto'
-import { marcarItemContagem, finalizarContagem } from '../actions'
+import { marcarItemContagem, marcarPorPlaca, finalizarContagem } from '../actions'
 
 type ProfileSummary = { nome: string; cargo: string; acesso_financeiro: boolean }
 type ContagemDetail = {
@@ -94,10 +94,10 @@ export default async function ContagemDetalhePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ error?: string; tipo?: string }>
+  searchParams: Promise<{ error?: string; ok?: string; tipo?: string }>
 }) {
   const { id } = await params
-  const { error, tipo } = await searchParams
+  const { error, ok, tipo } = await searchParams
   const supabase = await createClient()
 
   const {
@@ -196,6 +196,30 @@ export default async function ContagemDetalhePage({
             <p className="mt-3 rounded-2xl bg-[var(--danger-soft)] px-3 py-2 text-[.78rem] normal-case text-[var(--danger)]">
               {error}
             </p>
+          )}
+          {ok && (
+            <p className="mt-3 rounded-2xl bg-[var(--success-soft)] px-3 py-2 text-[.78rem] normal-case text-[var(--success)]">
+              {ok}
+            </p>
+          )}
+
+          {aberta && (
+            <form action={marcarPorPlaca} className="mt-4 flex flex-wrap items-end gap-2">
+              <input type="hidden" name="contagem_id" value={contagem.id} />
+              <div className="form-group flex-1" style={{ marginBottom: 0, minWidth: 160 }}>
+                <label>Conferir pela placa</label>
+                <input
+                  name="placa"
+                  type="text"
+                  placeholder="Digite a placa"
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                />
+              </div>
+              <button type="submit" className="btn btn-red btn-sm">
+                Marcar encontrado
+              </button>
+            </form>
           )}
 
           <div className="kpi-grid mt-4">

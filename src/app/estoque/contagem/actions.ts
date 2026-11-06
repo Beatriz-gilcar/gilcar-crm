@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import { normalizarPlaca } from '@/lib/autocerto'
 
 type SupaClient = Awaited<ReturnType<typeof createClient>>
 
@@ -123,6 +124,50 @@ export async function marcarItemContagem(formData: FormData) {
 
   revalidatePath(`/estoque/contagem/${contagem_id}`)
   redirect(`/estoque/contagem/${contagem_id}`)
+}
+
+// Alternativa ao "Marcar encontrado" item a item: digita a placa (lida de
+// cabeça ou do vidro do carro, sem precisar rolar a lista) e marca o item
+// correspondente como conferido. Útil no pátio, onde ler a placa é mais
+// rápido que procurar marca/modelo na tela.
+export async function marcarPorPlaca(formData: FormData) {
+  const supabase = await createClient()
+  const user = await soFinanceiro(supabase)
+
+  const contagem_id = formData.get('contagem_id') as string
+  const placa = normalizarPlaca(formData.get('placa') as string)
+
+  if (!placa) {
+    redirect(`/estoque/contagem/${contagem_id}?error=${encodeURIComponent('Digite a placa')}`)
+  }
+
+  const { data: itens } = await supabase
+    .from('estoque_contagem_itens')
+    .select('id, veiculos(placa)')
+    .eq('contagem_id', contagem_id)
+    .overrideTypes<{ id: string; veiculos: { placa: string | null } | null }[]>()
+
+  const item = (itens ?? []).find((i) => normalizarPlaca(i.veiculos?.placa) === placa)
+
+  if (!item) {
+    redirect(`/estoque/contagem/${contagem_id}?error=${encodeURIComponent('Placa não encontrada nessa contagem')}`)
+  }
+
+  const { error } = await supabase
+    .from('estoque_contagem_itens')
+    .update({
+      conferido: true,
+      conferido_por: user.id,
+      conferido_em: new Date().toISOString(),
+    })
+    .eq('id', item!.id)
+
+  if (error) {
+    redirect(`/estoque/contagem/${contagem_id}?error=${encodeURIComponent('Não foi possível salvar')}`)
+  }
+
+  revalidatePath(`/estoque/contagem/${contagem_id}`)
+  redirect(`/estoque/contagem/${contagem_id}?ok=${encodeURIComponent('Placa ' + placa + ' marcada como encontrada')}`)
 }
 
 export async function finalizarContagem(formData: FormData) {
