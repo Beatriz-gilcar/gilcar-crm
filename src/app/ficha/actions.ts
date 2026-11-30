@@ -84,6 +84,28 @@ export async function registrarAtendimento(formData: FormData) {
   voltar(data)
 }
 
+// Confirma se o cliente que agendou visita (atendimento digital,
+// agendou_visita = true) realmente apareceu — alimenta o ranking de
+// Agendamentos/Comparecimentos. Fica disponível mesmo com a ficha do dia já
+// enviada: o agendamento pode ter sido de um dia e a confirmação só rola
+// alguns dias depois, quando a visita de fato acontece (ou não).
+export async function confirmarComparecimento(formData: FormData) {
+  const { supabase } = await sessao()
+
+  const id = formData.get('id') as string
+  const data = (formData.get('data') as string) || new Date().toISOString().slice(0, 10)
+  const compareceu = formData.get('compareceu') === 'sim'
+
+  const { error } = await supabase.from('atendimentos').update({ compareceu }).eq('id', id)
+
+  if (error) {
+    voltar(data, 'Não foi possível confirmar o comparecimento')
+  }
+
+  revalidatePath('/ficha')
+  voltar(data)
+}
+
 export async function excluirAtendimento(formData: FormData) {
   const { supabase } = await sessao()
 

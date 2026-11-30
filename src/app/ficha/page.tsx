@@ -15,6 +15,7 @@ import {
   excluirAtendimento,
   registrarDia,
   enviarParaAprovacao,
+  confirmarComparecimento,
 } from './actions'
 
 type ProfileSummary = { nome: string; cargo: string; unidade_id: string | null }
@@ -35,6 +36,13 @@ type Atendimento = {
 }
 
 type Ficha = { status: string }
+
+type AgendamentoPendente = {
+  id: string
+  cliente_nome: string | null
+  celular: string | null
+  data_atendimento: string
+}
 
 function hojeISO() {
   return new Date().toISOString().slice(0, 10)
@@ -143,6 +151,20 @@ export default async function FichaPage({
   ])
 
   const atendimentos = atendimentosData ?? []
+
+  // Agendamentos (digital, agendou_visita) ainda sem confirmação de
+  // comparecimento — independe da data em exibição, senão some da tela assim
+  // que o consultor troca de dia e a pendência fica esquecida.
+  const { data: agendamentosPendentesData } = await supabase
+    .from('atendimentos')
+    .select('id, cliente_nome, celular, data_atendimento')
+    .eq('consultor_id', user.id)
+    .eq('tipo', 'digital')
+    .eq('agendou_visita', true)
+    .is('compareceu', null)
+    .order('data_atendimento', { ascending: true })
+    .overrideTypes<AgendamentoPendente[]>()
+  const agendamentosPendentes = agendamentosPendentesData ?? []
 
   // Buscador de atendimentos por intervalo (só os próprios). Independente do
   // dia da ficha; só roda quando a pessoa preenche de/até.
@@ -353,6 +375,42 @@ export default async function FichaPage({
               </form>
             </div>
           </div>
+
+          {/* ── Agendamentos pendentes de confirmar comparecimento ──────── */}
+          {agendamentosPendentes.length > 0 && (
+            <div>
+              <div className="sec-header">
+                <div className="sec-title">📅 Agendamentos pendentes de confirmar</div>
+                <span className="badge badge-pendente">{agendamentosPendentes.length}</span>
+              </div>
+              <div className="sec-body" style={{ padding: 0 }}>
+                {agendamentosPendentes.map((a) => (
+                  <div
+                    key={a.id}
+                    className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] px-4 py-2.5 first:border-t-0"
+                  >
+                    <div className="normal-case">
+                      <p className="text-white">{a.cliente_nome ?? '—'}</p>
+                      <p className="text-[.7rem] text-[var(--text-muted)]">
+                        Agendado em {dataHoraBR(a.data_atendimento)}
+                        {a.celular && ` · ${a.celular}`}
+                      </p>
+                    </div>
+                    <form action={confirmarComparecimento} className="flex gap-2">
+                      <input type="hidden" name="id" value={a.id} />
+                      <input type="hidden" name="data" value={data} />
+                      <button type="submit" name="compareceu" value="sim" className="btn btn-outline btn-sm">
+                        Compareceu
+                      </button>
+                      <button type="submit" name="compareceu" value="nao" className="btn btn-outline btn-sm">
+                        Não compareceu
+                      </button>
+                    </form>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* ── Buscar atendimentos por data (só os próprios) ───────────── */}
           <div>

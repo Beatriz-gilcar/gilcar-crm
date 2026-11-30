@@ -27,6 +27,7 @@ type NavKey =
   | 'treinamento'
   | 'avaliacao-gerentes'
   | 'relatorios'
+  | 'ranking-agendamentos'
 
 // Abas usadas várias vezes por dia: continuam soltas no menu. O resto entra
 // no painel "Mais" (ver GRUPOS_MAIS) pra não estourar a largura — o nav
@@ -35,7 +36,10 @@ const FIXOS: NavKey[] = ['ficha', 'rotina', 'ordens', 'estoque', 'pos-venda', 'd
 
 const GRUPOS_MAIS: { titulo: string; chaves: NavKey[] }[] = [
   { titulo: 'Atendimento', chaves: ['status-do-dia', 'abastecimento'] },
-  { titulo: 'Resultados', chaves: ['metas', 'premiacao', 'despesas', 'relatorios', 'pagamentos', 'estoque-contagem'] },
+  {
+    titulo: 'Resultados',
+    chaves: ['metas', 'premiacao', 'ranking-agendamentos', 'despesas', 'relatorios', 'pagamentos', 'estoque-contagem'],
+  },
   { titulo: 'Equipe', chaves: ['mural', 'holerites-rh', 'sdr', 'admin', 'treinamento', 'avaliacao-gerentes'] },
 ]
 
@@ -116,6 +120,7 @@ export function Topbar({
         { key: 'ordens', href: '/ordens', label: 'Ordens' },
         { key: 'metas', href: '/metas', label: 'Metas' },
         { key: 'premiacao', href: '/premiacao', label: 'Premiação' },
+        { key: 'ranking-agendamentos', href: '/ranking-agendamentos', label: 'Ranking de Agendamentos' },
         { key: 'estoque', href: '/estoque', label: 'Estoque' },
         { key: 'pos-venda', href: '/pos-venda', label: 'Pós-venda' },
         { key: 'mural', href: '/mural', label: 'Mural' },
