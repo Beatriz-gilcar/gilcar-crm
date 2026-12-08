@@ -28,6 +28,13 @@ export function tipoDeDia(padrao: PadraoEscala, dataISO: string): 'trabalho' | '
   return posicao < padrao.diasFolga ? 'folga' : 'trabalho'
 }
 
+// Dia da semana do dia 1 do mês (0 = domingo .. 6 = sábado) — pra alinhar o
+// calendário em grade de 7 colunas, com os espaços em branco do início.
+export function diaSemanaInicial(mes: string): number {
+  const [ano, mesStr] = mes.split('-')
+  return new Date(Number(ano), Number(mesStr) - 1, 1).getDay()
+}
+
 // Todos os dias do mês (YYYY-MM) com seu tipo, pra desenhar o calendário.
 export function diasDoMes(mes: string, padrao: PadraoEscala): { dia: number; data: string; tipo: 'trabalho' | 'folga' }[] {
   const [anoStr, mesStr] = mes.split('-')

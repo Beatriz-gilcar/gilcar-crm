@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { Topbar } from '@/components/Topbar'
 import { podeVerTudo, isGerenciaCargo } from '@/lib/membros'
 import { mesAtualISO, mesLabel } from '@/lib/metas'
-import { diasDoMes, type PadraoEscala } from '@/lib/escalas'
+import { diasDoMes, diaSemanaInicial, type PadraoEscala } from '@/lib/escalas'
 import { EscalaForm } from '@/components/EscalaForm'
 import { salvarEscala } from './actions'
 
@@ -70,6 +70,8 @@ export default async function EscalasPage({
     .in('consultor_id', consultores.map((c) => c.id))
     .overrideTypes<EscalaRow[]>()
   const escalaPor = new Map((escalasData ?? []).map((e) => [e.consultor_id, e]))
+  const offsetInicial = diaSemanaInicial(mes)
+  const diasSemana = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 
   return (
     <>
@@ -139,14 +141,25 @@ export default async function EscalasPage({
                     </div>
                     <div className="sec-body sec-pad flex flex-col gap-3">
                       {calendario && (
-                        <div className="overflow-x-auto">
-                          <div className="flex gap-1">
+                        <div style={{ maxWidth: 280 }}>
+                          <div className="grid grid-cols-7 gap-1">
+                            {diasSemana.map((letra, i) => (
+                              <div
+                                key={`${letra}-${i}`}
+                                className="flex h-6 items-center justify-center text-[.64rem] font-bold text-[var(--text-muted)]"
+                              >
+                                {letra}
+                              </div>
+                            ))}
+                            {Array.from({ length: offsetInicial }, (_, i) => (
+                              <div key={`vazio-${i}`} />
+                            ))}
                             {calendario.map((d) => (
                               <div
                                 key={d.data}
                                 title={d.tipo === 'folga' ? 'Folga' : 'Trabalho'}
                                 style={{ background: d.tipo === 'folga' ? 'var(--success)' : 'var(--warning)' }}
-                                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-[.68rem] font-bold text-[#0d1420]"
+                                className="flex aspect-square items-center justify-center rounded-sm text-[.7rem] font-bold text-[#0d1420]"
                               >
                                 {d.dia}
                               </div>
