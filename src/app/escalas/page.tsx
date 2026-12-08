@@ -81,6 +81,17 @@ export default async function EscalasPage({
   const offsetInicial = diaSemanaInicial(mes)
   const diasSemana = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 
+  // Agrupa por unidade pra quem vê mais de uma (admin) — gerente/supervisor
+  // já têm a query filtrada na própria unidade, então sempre dá um grupo só.
+  const grupoPor = new Map<string, { nomeUnidade: string; pessoas: Consultor[] }>()
+  for (const c of consultores) {
+    const chave = c.unidade_id ?? 'sem-unidade'
+    const nomeUnidade = c.unidades?.nome ?? 'Sem unidade'
+    if (!grupoPor.has(chave)) grupoPor.set(chave, { nomeUnidade, pessoas: [] })
+    grupoPor.get(chave)!.pessoas.push(c)
+  }
+  const grupos = Array.from(grupoPor.values()).sort((a, b) => a.nomeUnidade.localeCompare(b.nomeUnidade))
+
   return (
     <>
       <Topbar
@@ -124,76 +135,78 @@ export default async function EscalasPage({
             </p>
           )}
 
-          <div className="mt-4 flex flex-col gap-4">
+          <div className="mt-4 flex flex-col gap-6">
             {consultores.length === 0 ? (
               <div className="empty-state">Nenhum membro da equipe encontrado.</div>
             ) : (
-              consultores.map((c) => {
-                const escala = escalaPor.get(c.id)
-                const padrao: PadraoEscala | null = escala
-                  ? { diasTrabalho: escala.dias_trabalho, diasFolga: escala.dias_folga, ancoraFolga: escala.ancora_folga }
-                  : null
-                const calendario = padrao ? diasDoMes(mes, padrao) : null
-
-                return (
-                  <div key={c.id}>
-                    <div className="sec-header">
-                      <div className="sec-title">
-                        {c.nome}
-                        {isAdmin && c.unidades?.nome && (
-                          <span className="ml-2 text-[.68rem] normal-case text-[var(--text-muted)]">
-                            {c.unidades.nome}
-                          </span>
-                        )}
-                      </div>
+              grupos.map((grupo) => (
+                <div key={grupo.nomeUnidade} className="flex flex-col gap-4">
+                  {isAdmin && (
+                    <div className="text-[.78rem] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+                      {grupo.nomeUnidade}
                     </div>
-                    <div className="sec-body sec-pad flex flex-col gap-3">
-                      {calendario && (
-                        <div style={{ maxWidth: 280 }}>
-                          <div className="grid grid-cols-7 gap-1">
-                            {diasSemana.map((letra, i) => (
-                              <div
-                                key={`${letra}-${i}`}
-                                className="flex h-6 items-center justify-center text-[.64rem] font-bold text-[var(--text-muted)]"
-                              >
-                                {letra}
-                              </div>
-                            ))}
-                            {Array.from({ length: offsetInicial }, (_, i) => (
-                              <div key={`vazio-${i}`} />
-                            ))}
-                            {calendario.map((d) => (
-                              <div
-                                key={d.data}
-                                title={d.tipo === 'folga' ? 'Folga' : 'Trabalho'}
-                                style={{ background: d.tipo === 'folga' ? 'var(--success)' : 'var(--warning)' }}
-                                className="flex aspect-square items-center justify-center rounded-sm text-[.7rem] font-bold text-[#0d1420]"
-                              >
-                                {d.dia}
-                              </div>
-                            ))}
-                          </div>
+                  )}
+                  {grupo.pessoas.map((c) => {
+                    const escala = escalaPor.get(c.id)
+                    const padrao: PadraoEscala | null = escala
+                      ? { diasTrabalho: escala.dias_trabalho, diasFolga: escala.dias_folga, ancoraFolga: escala.ancora_folga }
+                      : null
+                    const calendario = padrao ? diasDoMes(mes, padrao) : null
+
+                    return (
+                      <div key={c.id}>
+                        <div className="sec-header">
+                          <div className="sec-title">{c.nome}</div>
                         </div>
-                      )}
-                      {!padrao && (
-                        <p className="text-[.72rem] normal-case text-[var(--text-muted)]">
-                          Sem escala definida ainda.
-                        </p>
-                      )}
+                        <div className="sec-body sec-pad flex flex-col gap-3">
+                          {calendario && (
+                            <div style={{ maxWidth: 280 }}>
+                              <div className="grid grid-cols-7 gap-1">
+                                {diasSemana.map((letra, i) => (
+                                  <div
+                                    key={`${letra}-${i}`}
+                                    className="flex h-6 items-center justify-center text-[.64rem] font-bold text-[var(--text-muted)]"
+                                  >
+                                    {letra}
+                                  </div>
+                                ))}
+                                {Array.from({ length: offsetInicial }, (_, i) => (
+                                  <div key={`vazio-${i}`} />
+                                ))}
+                                {calendario.map((d) => (
+                                  <div
+                                    key={d.data}
+                                    title={d.tipo === 'folga' ? 'Folga' : 'Trabalho'}
+                                    style={{ background: d.tipo === 'folga' ? 'var(--success)' : 'var(--warning)' }}
+                                    className="flex aspect-square items-center justify-center rounded-sm text-[.7rem] font-bold text-[#0d1420]"
+                                  >
+                                    {d.dia}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          {!padrao && (
+                            <p className="text-[.72rem] normal-case text-[var(--text-muted)]">
+                              Sem escala definida ainda.
+                            </p>
+                          )}
 
-                      <EscalaForm
-                        consultorId={c.id}
-                        mes={mes}
-                        diasTrabalho={escala?.dias_trabalho ?? 5}
-                        diasFolga={escala?.dias_folga ?? 2}
-                        ancoraFolga={escala?.ancora_folga ?? ''}
-                        temEscala={Boolean(padrao)}
-                        action={salvarEscala}
-                      />
-                    </div>
-                  </div>
-                )
-              })
+                          <EscalaForm
+                            consultorId={c.id}
+                            mes={mes}
+                            diasTrabalho={escala?.dias_trabalho ?? 5}
+                            diasFolga={escala?.dias_folga ?? 2}
+                            ancoraFolga={escala?.ancora_folga ?? ''}
+                            temEscala={Boolean(padrao)}
+                            action={salvarEscala}
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              ))
             )}
           </div>
         </div>
