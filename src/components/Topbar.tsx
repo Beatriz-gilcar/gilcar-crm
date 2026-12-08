@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { logout } from '@/app/actions'
 import { TopbarMais } from './TopbarMais'
+import { isGerenciaCargo } from '@/lib/membros'
 
 type NavKey =
   | 'ficha'
@@ -28,6 +29,7 @@ type NavKey =
   | 'avaliacao-gerentes'
   | 'relatorios'
   | 'ranking-agendamentos'
+  | 'escalas'
 
 // Abas usadas várias vezes por dia: continuam soltas no menu. O resto entra
 // no painel "Mais" (ver GRUPOS_MAIS) pra não estourar a largura — o nav
@@ -40,7 +42,7 @@ const GRUPOS_MAIS: { titulo: string; chaves: NavKey[] }[] = [
     titulo: 'Resultados',
     chaves: ['metas', 'premiacao', 'ranking-agendamentos', 'despesas', 'relatorios', 'pagamentos', 'estoque-contagem'],
   },
-  { titulo: 'Equipe', chaves: ['mural', 'holerites-rh', 'sdr', 'admin', 'treinamento', 'avaliacao-gerentes'] },
+  { titulo: 'Equipe', chaves: ['mural', 'escalas', 'holerites-rh', 'sdr', 'admin', 'treinamento', 'avaliacao-gerentes'] },
 ]
 
 export function Topbar({
@@ -147,6 +149,12 @@ export function Topbar({
     // Avaliação de desempenho dos gerentes: pedido explícito pra ser só do
     // admin, nem o resto da gerência vê essa aba.
     navItems.push({ key: 'avaliacao-gerentes', href: '/avaliacao-gerentes', label: 'Avaliação de Gerentes' })
+  }
+
+  // Escala de Revezamento: gerência (gerente/supervisor/admin) monta pra
+  // equipe — mesmo corte de acesso da página (is_gerencia()).
+  if (isGerenciaCargo(cargo)) {
+    navItems.push({ key: 'escalas', href: '/escalas', label: 'Escalas' })
   }
 
   if (gerenciaHolerites) {
