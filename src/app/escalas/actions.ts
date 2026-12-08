@@ -40,24 +40,47 @@ export async function salvarEscala(formData: FormData) {
 
   const consultor_id = formData.get('consultor_id') as string
   const mes = (formData.get('mes') as string) || ''
-  const dias_trabalho = Number(formData.get('dias_trabalho'))
-  const dias_folga = Number(formData.get('dias_folga'))
-  const ancora_folga = formData.get('ancora_folga') as string
+  const equipe = formData.get('equipe') as string
+  const dia_folga_semana_cheia = Number(formData.get('dia_folga_semana_cheia'))
 
-  if (!consultor_id || !ancora_folga || !Number.isFinite(dias_trabalho) || !Number.isFinite(dias_folga)) {
-    voltar(mes, 'Preencha os dias de trabalho, folga e o primeiro dia de folga')
+  if (!consultor_id || (equipe !== 'A' && equipe !== 'B') || !Number.isFinite(dia_folga_semana_cheia)) {
+    voltar(mes, 'Preencha a equipe e o dia de folga')
   }
 
-  if (dias_trabalho <= 0 || dias_folga <= 0) {
-    voltar(mes, 'Dias de trabalho e de folga precisam ser maiores que zero')
+  if (dia_folga_semana_cheia < 1 || dia_folga_semana_cheia > 5) {
+    voltar(mes, 'O dia de folga precisa ser entre segunda e sexta')
   }
 
   const { error } = await supabase
     .from('escalas_revezamento')
-    .upsert({ consultor_id, dias_trabalho, dias_folga, ancora_folga }, { onConflict: 'consultor_id' })
+    .upsert({ consultor_id, equipe, dia_folga_semana_cheia }, { onConflict: 'consultor_id' })
 
   if (error) {
     voltar(mes, 'Não foi possível salvar a escala')
+  }
+
+  revalidatePath('/escalas')
+  voltar(mes)
+}
+
+export async function salvarConfig(formData: FormData) {
+  const supabase = await soGerencia()
+
+  const mes = (formData.get('mes') as string) || ''
+  const segunda_semana1 = formData.get('segunda_semana1') as string
+  const equipe_sabado_semana1 = formData.get('equipe_sabado_semana1') as string
+
+  if (!segunda_semana1 || (equipe_sabado_semana1 !== 'A' && equipe_sabado_semana1 !== 'B')) {
+    voltar(mes, 'Preencha a segunda-feira da Semana 1 e a equipe que trabalha sábado nela')
+  }
+
+  const { error } = await supabase
+    .from('escalas_config')
+    .update({ segunda_semana1, equipe_sabado_semana1, updated_at: new Date().toISOString() })
+    .eq('id', true)
+
+  if (error) {
+    voltar(mes, 'Não foi possível salvar a configuração')
   }
 
   revalidatePath('/escalas')

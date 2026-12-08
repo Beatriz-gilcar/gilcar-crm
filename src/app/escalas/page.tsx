@@ -2,13 +2,14 @@ import { createClient } from '@/lib/supabase/server'
 import { Topbar } from '@/components/Topbar'
 import { podeVerTudo } from '@/lib/membros'
 import { mesAtualISO, mesLabel } from '@/lib/metas'
-import { diasDoMes, diaSemanaInicial, type PadraoEscala } from '@/lib/escalas'
+import { diasDoMes, diaSemanaInicial, type ConfigEscala, type PessoaEscala } from '@/lib/escalas'
 import { EscalaForm } from '@/components/EscalaForm'
-import { salvarEscala } from './actions'
+import { salvarEscala, salvarConfig } from './actions'
 
 type ProfileSummary = { nome: string; cargo: string; unidade_id: string | null }
 type Consultor = { id: string; nome: string; unidade_id: string | null; unidades: { nome: string } | null }
-type EscalaRow = { consultor_id: string; dias_trabalho: number; dias_folga: number; ancora_folga: string }
+type EscalaRow = { consultor_id: string; equipe: 'A' | 'B'; dia_folga_semana_cheia: number }
+type ConfigRow = { segunda_semana1: string; equipe_sabado_semana1: 'A' | 'B' }
 
 function mesAnterior(mes: string): string {
   const [ano, m] = mes.split('-').map(Number)
@@ -78,10 +79,20 @@ export default async function EscalasPage({
 
   const { data: escalasData } = await supabase
     .from('escalas_revezamento')
-    .select('consultor_id, dias_trabalho, dias_folga, ancora_folga')
+    .select('consultor_id, equipe, dia_folga_semana_cheia')
     .in('consultor_id', consultores.map((c) => c.id))
     .overrideTypes<EscalaRow[]>()
   const escalaPor = new Map((escalasData ?? []).map((e) => [e.consultor_id, e]))
+
+  const { data: configData } = await supabase
+    .from('escalas_config')
+    .select('segunda_semana1, equipe_sabado_semana1')
+    .eq('id', true)
+    .single<ConfigRow>()
+  const config: ConfigEscala | null = configData
+    ? { segundaSemana1: configData.segunda_semana1, equipeSabadoSemana1: configData.equipe_sabado_semana1 }
+    : null
+
   const offsetInicial = diaSemanaInicial(mes)
   const diasSemana = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 
@@ -146,6 +157,29 @@ export default async function EscalasPage({
             </p>
           )}
 
+          <details className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2">
+            <summary className="cursor-pointer py-1 text-[.72rem] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+              Configuração do calendário de semanas
+            </summary>
+            <form action={salvarConfig} className="mt-3 flex flex-wrap items-end gap-2 pb-2">
+              <input type="hidden" name="mes" value={mes} />
+              <div className="form-group" style={{ marginBottom: 0, maxWidth: 190 }}>
+                <label>Segunda-feira da Semana 1</label>
+                <input type="date" name="segunda_semana1" defaultValue={config?.segundaSemana1 ?? ''} required />
+              </div>
+              <div className="form-group" style={{ marginBottom: 0, minWidth: 150 }}>
+                <label>Equipe que trabalha sábado na Semana 1</label>
+                <select name="equipe_sabado_semana1" defaultValue={config?.equipeSabadoSemana1 ?? 'A'}>
+                  <option value="A">A</option>
+                  <option value="B">B</option>
+                </select>
+              </div>
+              <button type="submit" className="btn btn-outline btn-sm">
+                Salvar configuração
+              </button>
+            </form>
+          </details>
+
           {mostrarAbas && (
             <div className="chip-row mt-4">
               {todosGrupos.map((g) => (
@@ -172,10 +206,10 @@ export default async function EscalasPage({
                 <div key={grupo.chave} className="flex flex-col gap-4">
                   {grupo.pessoas.map((c) => {
                     const escala = escalaPor.get(c.id)
-                    const padrao: PadraoEscala | null = escala
-                      ? { diasTrabalho: escala.dias_trabalho, diasFolga: escala.dias_folga, ancoraFolga: escala.ancora_folga }
+                    const pessoa: PessoaEscala | null = escala
+                      ? { equipe: escala.equipe, diaFolgaSemanaCheia: escala.dia_folga_semana_cheia }
                       : null
-                    const calendario = padrao ? diasDoMes(mes, padrao) : null
+                    const calendario = pessoa && config ? diasDoMes(mes, pessoa, config) : null
 
                     return (
                       <div key={c.id}>
@@ -210,19 +244,23 @@ export default async function EscalasPage({
                               </div>
                             </div>
                           )}
-                          {!padrao && (
+                          {!pessoa && (
                             <p className="text-[.72rem] normal-case text-[var(--text-muted)]">
                               Sem escala definida ainda.
+                            </p>
+                          )}
+                          {pessoa && !config && (
+                            <p className="text-[.72rem] normal-case text-[var(--text-muted)]">
+                              Configure o calendário de semanas acima pra ver o calendário dessa pessoa.
                             </p>
                           )}
 
                           <EscalaForm
                             consultorId={c.id}
                             mes={mes}
-                            diasTrabalho={escala?.dias_trabalho ?? 5}
-                            diasFolga={escala?.dias_folga ?? 2}
-                            ancoraFolga={escala?.ancora_folga ?? ''}
-                            temEscala={Boolean(padrao)}
+                            equipe={escala?.equipe ?? 'A'}
+                            diaFolgaSemanaCheia={escala?.dia_folga_semana_cheia ?? 3}
+                            temEscala={Boolean(pessoa)}
                             action={salvarEscala}
                           />
                         </div>
