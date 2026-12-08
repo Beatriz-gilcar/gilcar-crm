@@ -55,11 +55,16 @@ export default async function EscalasPage({
   // pos_venda, sdr, social_media, admin e visualizador ficam de fora, não
   // seguem escala de revezamento. Admin vê todo mundo; gerente/supervisor só
   // a própria unidade.
+  //
+  // Gilmar Rocha (gerente, sem unidade fixa) fica fora igual já é na
+  // Avaliação de Gerentes — pedido explícito, não segue escala.
+  const GILMAR_ROCHA_ID = 'da158af0-5e4e-4e36-9816-24c03b08d7d4'
   let q = supabase
     .from('profiles')
     .select('id, nome, unidade_id, unidades(nome)')
     .eq('ativo', true)
     .in('cargo', ['consultor', 'supervisor', 'gerente'])
+    .neq('id', GILMAR_ROCHA_ID)
     .order('nome')
   if (!isAdmin && profile?.unidade_id) {
     q = q.eq('unidade_id', profile.unidade_id)
