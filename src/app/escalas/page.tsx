@@ -51,12 +51,15 @@ export default async function EscalasPage({
   const verTudo = podeVerTudo(profile?.cargo)
   const isAdmin = profile?.cargo === 'admin'
 
-  // Admin vê todo mundo; gerente/supervisor só a própria unidade.
+  // Só a galera comercial (consultor/supervisor/gerente) — financeiro,
+  // pos_venda, sdr, social_media, admin e visualizador ficam de fora, não
+  // seguem escala de revezamento. Admin vê todo mundo; gerente/supervisor só
+  // a própria unidade.
   let q = supabase
     .from('profiles')
     .select('id, nome, unidade_id, unidades(nome)')
     .eq('ativo', true)
-    .neq('cargo', 'visualizador')
+    .in('cargo', ['consultor', 'supervisor', 'gerente'])
     .order('nome')
   if (!isAdmin && profile?.unidade_id) {
     q = q.eq('unidade_id', profile.unidade_id)
