@@ -13,6 +13,7 @@ export function EscalaForm({
   mes,
   equipe,
   diaFolgaSemanaCheia,
+  funcao,
   temEscala,
   action,
 }: {
@@ -20,6 +21,7 @@ export function EscalaForm({
   mes: string
   equipe: 'A' | 'B'
   diaFolgaSemanaCheia: number
+  funcao: string
   temEscala: boolean
   action: (formData: FormData) => void
 }) {
@@ -45,6 +47,11 @@ export function EscalaForm({
             </option>
           ))}
         </select>
+      </div>
+
+      <div className="form-group" style={{ marginBottom: 0, minWidth: 150 }}>
+        <label>Função (opcional)</label>
+        <input name="funcao" type="text" defaultValue={funcao} placeholder="ex: Guariba" />
       </div>
 
       <button type="submit" className="btn btn-outline btn-sm">

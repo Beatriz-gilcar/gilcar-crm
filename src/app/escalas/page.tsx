@@ -8,7 +8,7 @@ import { salvarEscala, salvarConfig } from './actions'
 
 type ProfileSummary = { nome: string; cargo: string; unidade_id: string | null }
 type Consultor = { id: string; nome: string; unidade_id: string | null; unidades: { nome: string } | null }
-type EscalaRow = { consultor_id: string; equipe: 'A' | 'B'; dia_folga_semana_cheia: number }
+type EscalaRow = { consultor_id: string; equipe: 'A' | 'B'; dia_folga_semana_cheia: number; funcao: string | null }
 type ConfigRow = { segunda_semana1: string; equipe_sabado_semana1: 'A' | 'B' }
 
 function mesAnterior(mes: string): string {
@@ -79,7 +79,7 @@ export default async function EscalasPage({
 
   const { data: escalasData } = await supabase
     .from('escalas_revezamento')
-    .select('consultor_id, equipe, dia_folga_semana_cheia')
+    .select('consultor_id, equipe, dia_folga_semana_cheia, funcao')
     .in('consultor_id', consultores.map((c) => c.id))
     .overrideTypes<EscalaRow[]>()
   const escalaPor = new Map((escalasData ?? []).map((e) => [e.consultor_id, e]))
@@ -214,7 +214,14 @@ export default async function EscalasPage({
                     return (
                       <div key={c.id}>
                         <div className="sec-header">
-                          <div className="sec-title">{c.nome}</div>
+                          <div className="sec-title">
+                            {c.nome}
+                            {escala?.funcao && (
+                              <span className="ml-2 text-[.68rem] normal-case text-[var(--text-muted)]">
+                                {escala.funcao}
+                              </span>
+                            )}
+                          </div>
                         </div>
                         <div className="sec-body sec-pad flex flex-col gap-3">
                           {calendario && (
@@ -260,6 +267,7 @@ export default async function EscalasPage({
                             mes={mes}
                             equipe={escala?.equipe ?? 'A'}
                             diaFolgaSemanaCheia={escala?.dia_folga_semana_cheia ?? 3}
+                            funcao={escala?.funcao ?? ''}
                             temEscala={Boolean(pessoa)}
                             action={salvarEscala}
                           />

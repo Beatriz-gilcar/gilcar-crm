@@ -42,6 +42,7 @@ export async function salvarEscala(formData: FormData) {
   const mes = (formData.get('mes') as string) || ''
   const equipe = formData.get('equipe') as string
   const dia_folga_semana_cheia = Number(formData.get('dia_folga_semana_cheia'))
+  const funcao = (formData.get('funcao') as string)?.trim() || null
 
   if (!consultor_id || (equipe !== 'A' && equipe !== 'B') || !Number.isFinite(dia_folga_semana_cheia)) {
     voltar(mes, 'Preencha a equipe e o dia de folga')
@@ -53,7 +54,7 @@ export async function salvarEscala(formData: FormData) {
 
   const { error } = await supabase
     .from('escalas_revezamento')
-    .upsert({ consultor_id, equipe, dia_folga_semana_cheia }, { onConflict: 'consultor_id' })
+    .upsert({ consultor_id, equipe, dia_folga_semana_cheia, funcao }, { onConflict: 'consultor_id' })
 
   if (error) {
     voltar(mes, 'Não foi possível salvar a escala')
