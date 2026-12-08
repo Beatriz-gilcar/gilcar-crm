@@ -24,9 +24,9 @@ function mesSeguinte(mes: string): string {
 export default async function EscalasPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mes?: string; error?: string }>
+  searchParams: Promise<{ mes?: string; error?: string; unidade?: string }>
 }) {
-  const { mes: mesParam, error } = await searchParams
+  const { mes: mesParam, error, unidade: unidadeParam } = await searchParams
   const mes = mesParam || mesAtualISO()
   const supabase = await createClient()
 
@@ -83,14 +83,21 @@ export default async function EscalasPage({
 
   // Agrupa por unidade pra quem vê mais de uma (admin) — gerente/supervisor
   // já têm a query filtrada na própria unidade, então sempre dá um grupo só.
-  const grupoPor = new Map<string, { nomeUnidade: string; pessoas: Consultor[] }>()
+  const grupoPor = new Map<string, { chave: string; nomeUnidade: string; pessoas: Consultor[] }>()
   for (const c of consultores) {
     const chave = c.unidade_id ?? 'sem-unidade'
     const nomeUnidade = c.unidades?.nome ?? 'Sem unidade'
-    if (!grupoPor.has(chave)) grupoPor.set(chave, { nomeUnidade, pessoas: [] })
+    if (!grupoPor.has(chave)) grupoPor.set(chave, { chave, nomeUnidade, pessoas: [] })
     grupoPor.get(chave)!.pessoas.push(c)
   }
-  const grupos = Array.from(grupoPor.values()).sort((a, b) => a.nomeUnidade.localeCompare(b.nomeUnidade))
+  const todosGrupos = Array.from(grupoPor.values()).sort((a, b) => a.nomeUnidade.localeCompare(b.nomeUnidade))
+
+  // Abas por unidade (só faz sentido com mais de uma, ou seja, pro admin) —
+  // filtra pra uma loja por vez em vez de empilhar tudo na tela, mais fácil
+  // de achar quem se procura.
+  const mostrarAbas = isAdmin && todosGrupos.length > 1
+  const unidadeAtiva = mostrarAbas ? unidadeParam || todosGrupos[0].chave : ''
+  const grupos = mostrarAbas ? todosGrupos.filter((g) => g.chave === unidadeAtiva) : todosGrupos
 
   return (
     <>
@@ -135,17 +142,30 @@ export default async function EscalasPage({
             </p>
           )}
 
+          {mostrarAbas && (
+            <div className="chip-row mt-4">
+              {todosGrupos.map((g) => (
+                <a
+                  key={g.chave}
+                  href={`?mes=${mes}&unidade=${g.chave}`}
+                  className={
+                    g.chave === unidadeAtiva
+                      ? 'whitespace-nowrap rounded-full bg-[var(--coral)] px-4 py-2 text-[.75rem] font-bold tracking-wide text-white'
+                      : 'whitespace-nowrap rounded-full border border-[var(--border)] px-4 py-2 text-[.75rem] font-bold tracking-wide text-[var(--text-muted)] transition-colors hover:text-white'
+                  }
+                >
+                  {g.nomeUnidade}
+                </a>
+              ))}
+            </div>
+          )}
+
           <div className="mt-4 flex flex-col gap-6">
             {consultores.length === 0 ? (
               <div className="empty-state">Nenhum membro da equipe encontrado.</div>
             ) : (
               grupos.map((grupo) => (
-                <div key={grupo.nomeUnidade} className="flex flex-col gap-4">
-                  {isAdmin && (
-                    <div className="text-[.78rem] font-bold uppercase tracking-wide text-[var(--text-muted)]">
-                      {grupo.nomeUnidade}
-                    </div>
-                  )}
+                <div key={grupo.chave} className="flex flex-col gap-4">
                   {grupo.pessoas.map((c) => {
                     const escala = escalaPor.get(c.id)
                     const padrao: PadraoEscala | null = escala
