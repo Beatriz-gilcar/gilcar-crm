@@ -3,8 +3,10 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { isGerenciaCargo } from '@/lib/membros'
 
+// Por enquanto só o admin edita — mesmo corte da page.tsx. Quando a tela
+// abrir pra gerente/supervisor verem a própria escala, a edição continua
+// restrita ao admin (pedido explícito).
 async function soGerencia() {
   const supabase = await createClient()
 
@@ -20,7 +22,7 @@ async function soGerencia() {
     .eq('id', user.id)
     .single<{ cargo: string }>()
 
-  if (!isGerenciaCargo(profile?.cargo)) {
+  if (profile?.cargo !== 'admin') {
     redirect('/')
   }
 

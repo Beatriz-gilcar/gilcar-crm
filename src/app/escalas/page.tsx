@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { Topbar } from '@/components/Topbar'
-import { podeVerTudo, isGerenciaCargo } from '@/lib/membros'
+import { podeVerTudo } from '@/lib/membros'
 import { mesAtualISO, mesLabel } from '@/lib/metas'
 import { diasDoMes, diaSemanaInicial, type PadraoEscala } from '@/lib/escalas'
 import { EscalaForm } from '@/components/EscalaForm'
@@ -44,12 +44,16 @@ export default async function EscalasPage({
     .eq('id', user.id)
     .single<ProfileSummary>()
 
-  if (!isGerenciaCargo(profile?.cargo)) {
+  const isAdmin = profile?.cargo === 'admin'
+
+  // Por enquanto só o admin enxerga essa tela — pedido explícito, feature
+  // ainda em ajuste. Quando abrir pra gerente/supervisor também, a edição
+  // continua só do admin (ver soGerencia em actions.ts).
+  if (!isAdmin) {
     return null
   }
 
   const verTudo = podeVerTudo(profile?.cargo)
-  const isAdmin = profile?.cargo === 'admin'
 
   // Só a galera comercial (consultor/supervisor/gerente) — financeiro,
   // pos_venda, sdr, social_media, admin e visualizador ficam de fora, não
@@ -132,7 +136,7 @@ export default async function EscalasPage({
               <span style={{ background: 'var(--warning)' }} className="inline-block h-3 w-3 rounded-sm" /> Trabalho
             </span>
             <span className="flex items-center gap-1">
-              <span style={{ background: 'var(--success)' }} className="inline-block h-3 w-3 rounded-sm" /> Folga
+              <span style={{ background: 'var(--danger)' }} className="inline-block h-3 w-3 rounded-sm" /> Folga
             </span>
           </p>
 
@@ -197,7 +201,7 @@ export default async function EscalasPage({
                                   <div
                                     key={d.data}
                                     title={d.tipo === 'folga' ? 'Folga' : 'Trabalho'}
-                                    style={{ background: d.tipo === 'folga' ? 'var(--success)' : 'var(--warning)' }}
+                                    style={{ background: d.tipo === 'folga' ? 'var(--danger)' : 'var(--warning)' }}
                                     className="flex aspect-square items-center justify-center rounded-sm text-[.7rem] font-bold text-[#0d1420]"
                                   >
                                     {d.dia}

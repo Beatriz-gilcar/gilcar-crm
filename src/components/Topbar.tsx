@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import { logout } from '@/app/actions'
 import { TopbarMais } from './TopbarMais'
-import { isGerenciaCargo } from '@/lib/membros'
 
 type NavKey =
   | 'ficha'
@@ -151,9 +150,10 @@ export function Topbar({
     navItems.push({ key: 'avaliacao-gerentes', href: '/avaliacao-gerentes', label: 'Avaliação de Gerentes' })
   }
 
-  // Escala de Revezamento: gerência (gerente/supervisor/admin) monta pra
-  // equipe — mesmo corte de acesso da página (is_gerencia()).
-  if (isGerenciaCargo(cargo)) {
+  // Escala de Revezamento: por enquanto só o admin enxerga essa tela
+  // (pedido explícito, feature ainda em ajuste) — mesmo corte de acesso
+  // da página.
+  if (isAdmin) {
     navItems.push({ key: 'escalas', href: '/escalas', label: 'Escalas' })
   }
 
