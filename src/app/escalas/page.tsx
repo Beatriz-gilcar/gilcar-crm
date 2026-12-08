@@ -3,6 +3,7 @@ import { Topbar } from '@/components/Topbar'
 import { podeVerTudo, isGerenciaCargo } from '@/lib/membros'
 import { mesAtualISO, mesLabel } from '@/lib/metas'
 import { diasDoMes, type PadraoEscala } from '@/lib/escalas'
+import { EscalaForm } from '@/components/EscalaForm'
 import { salvarEscala } from './actions'
 
 type ProfileSummary = { nome: string; cargo: string; unidade_id: string | null }
@@ -159,31 +160,15 @@ export default async function EscalasPage({
                         </p>
                       )}
 
-                      <form action={salvarEscala} className="flex flex-wrap items-end gap-2">
-                        <input type="hidden" name="consultor_id" value={c.id} />
-                        <input type="hidden" name="mes" value={mes} />
-                        <div className="form-group" style={{ marginBottom: 0, maxWidth: 110 }}>
-                          <label>Dias trabalho</label>
-                          <input
-                            name="dias_trabalho"
-                            type="number"
-                            min={1}
-                            defaultValue={escala?.dias_trabalho ?? 6}
-                            required
-                          />
-                        </div>
-                        <div className="form-group" style={{ marginBottom: 0, maxWidth: 110 }}>
-                          <label>Dias folga</label>
-                          <input name="dias_folga" type="number" min={1} defaultValue={escala?.dias_folga ?? 2} required />
-                        </div>
-                        <div className="form-group" style={{ marginBottom: 0, maxWidth: 170 }}>
-                          <label>Primeiro dia de folga</label>
-                          <input name="ancora_folga" type="date" defaultValue={escala?.ancora_folga ?? ''} required />
-                        </div>
-                        <button type="submit" className="btn btn-outline btn-sm">
-                          {padrao ? 'Atualizar escala' : 'Criar escala'}
-                        </button>
-                      </form>
+                      <EscalaForm
+                        consultorId={c.id}
+                        mes={mes}
+                        diasTrabalho={escala?.dias_trabalho ?? 5}
+                        diasFolga={escala?.dias_folga ?? 2}
+                        ancoraFolga={escala?.ancora_folga ?? ''}
+                        temEscala={Boolean(padrao)}
+                        action={salvarEscala}
+                      />
                     </div>
                   </div>
                 )
