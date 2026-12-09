@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { Topbar } from '@/components/Topbar'
 import { MetaWidget } from '@/components/MetaWidget'
 import { ConfirmButton } from '@/components/ConfirmButton'
+import { ToggleGroup } from '@/components/ToggleGroup'
 import { formatBRL } from '@/lib/ordens'
 import {
   statusLabel,
@@ -35,15 +36,14 @@ type ProfileSummary = { nome: string; cargo: string; unidade_id: string | null }
 type Unidade = { id: string; nome: string }
 type Vendedor = { id: string; nome: string; unidade_id: string | null; unidades: { nome: string } | null }
 
-const medalha = ['🥇', '🥈', '🥉']
-
 export default async function ProtecaoPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mes?: string; error?: string; success?: string }>
+  searchParams: Promise<{ mes?: string; error?: string; success?: string; placa?: string; unidade_id?: string }>
 }) {
-  const { mes: mesParam, error, success } = await searchParams
+  const { mes: mesParam, error, success, placa: placaParam, unidade_id: unidadeParam } = await searchParams
   const mes = mesParam || mesAtualISO()
+  const buscaPlaca = (placaParam ?? '').trim()
   const supabase = await createClient()
 
   const {
@@ -64,16 +64,15 @@ export default async function ProtecaoPage({
   const verTudo = podeVerTudo(profile?.cargo)
   const isAdmin = profile?.cargo === 'admin'
   const soLeitura = isSomenteLeitura(profile?.cargo)
-  // Gerente/supervisor vê só a própria unidade; admin/CEO veem tudo.
+  // Gerente/supervisor vê só a própria unidade; admin/CEO veem tudo (mas
+  // podem filtrar por uma só, via unidade_id na URL).
   const veTudoUnidades = isAdmin || soLeitura
   const unidadeGerente = !veTudoUnidades && isGerencia ? profile?.unidade_id ?? null : null
+  const unidadeFiltro = unidadeGerente ?? (unidadeParam || null)
 
   const { inicio, fim } = mesRange(mes)
 
-  // Empresa toda: o progresso por unidade mostra todas as lojas pra todo mundo.
-  // Só as listas de NOME (ranking e proteções registradas) ficam restritas à
-  // unidade do gerente (via vendasLista/vendedores).
-  const { data: vendasData } = await supabase
+  let vendasQuery = supabase
     .from('vendas_protecao')
     .select(
       'id, numero_sequencial, consultor_id, unidade_id, placa, cliente, valor, data, status, profiles(nome), unidades(nome)'
@@ -82,11 +81,29 @@ export default async function ProtecaoPage({
     .lt('data', fim)
     .order('data', { ascending: false })
     .order('numero_sequencial', { ascending: false })
-    .overrideTypes<VendaProtecao[]>()
+  if (unidadeFiltro) vendasQuery = vendasQuery.eq('unidade_id', unidadeFiltro)
+  const { data: vendasData } = await vendasQuery.overrideTypes<VendaProtecao[]>()
 
   const vendas = vendasData ?? []
-  // Lista de proteções registradas: gerente só vê a da própria unidade.
-  const vendasLista = unidadeGerente ? vendas.filter((v) => v.unidade_id === unidadeGerente) : vendas
+
+  // Busca por placa: ignora o mês selecionado (a pessoa pode não lembrar em
+  // qual mês a proteção foi lançada) e procura em todo o histórico. Mesmo
+  // filtro de unidade da visão normal.
+  let resultadoBusca: VendaProtecao[] | null = null
+  if (buscaPlaca) {
+    let buscaQuery = supabase
+      .from('vendas_protecao')
+      .select(
+        'id, numero_sequencial, consultor_id, unidade_id, placa, cliente, valor, data, status, profiles(nome), unidades(nome)'
+      )
+      .ilike('placa', `%${buscaPlaca}%`)
+      .order('data', { ascending: false })
+    if (unidadeFiltro) buscaQuery = buscaQuery.eq('unidade_id', unidadeFiltro)
+    const { data: buscaData } = await buscaQuery.overrideTypes<VendaProtecao[]>()
+    resultadoBusca = buscaData ?? []
+  }
+
+  const listaExibida = buscaPlaca ? resultadoBusca ?? [] : vendas
 
   const { data: metasData } = await supabase
     .from('metas')
@@ -105,24 +122,23 @@ export default async function ProtecaoPage({
   const metaConsultorLogado = metaPorConsultor.get(user.id) ?? 0
 
   const { data: unidadesData } = await supabase.from('unidades').select('id, nome').order('nome')
-  const unidades = (unidadesData ?? []) as Unidade[]
+  const todasUnidades = (unidadesData ?? []) as Unidade[]
+  const unidades = unidadeFiltro ? todasUnidades.filter((u) => u.id === unidadeFiltro) : todasUnidades
 
   // Só quem vende entra nas metas por vendedor — supervisor conta junto com o
   // consultor (gs:1671), e gerente também vende proteção. Inativo fora: não
   // vende mais.
+  let vendedoresQuery = supabase
+    .from('profiles')
+    .select('id, nome, unidade_id, unidades(nome)')
+    .in('cargo', ['consultor', 'supervisor', 'gerente'])
+    .eq('ativo', true)
+    .order('nome')
+  if (unidadeFiltro) vendedoresQuery = vendedoresQuery.eq('unidade_id', unidadeFiltro)
   const { data: vendedoresData } = verTudo
-    ? await supabase
-        .from('profiles')
-        .select('id, nome, unidade_id, unidades(nome)')
-        .in('cargo', ['consultor', 'supervisor', 'gerente'])
-        .eq('ativo', true)
-        .order('nome')
-        .overrideTypes<Vendedor[]>()
+    ? await vendedoresQuery.overrideTypes<Vendedor[]>()
     : { data: [] as Vendedor[] }
 
-  // Ranking "Progresso por consultor" é a competição: mostra todos os
-  // vendedores pra todo mundo. Só a lista de proteções registradas (vendasLista)
-  // é que fica restrita à unidade do gerente.
   const vendedores = vendedoresData ?? []
 
   // A meta é contada em unidades ("6/12 seguros"), não em reais: uma proteção
@@ -137,12 +153,6 @@ export default async function ProtecaoPage({
     realizadoPorConsultor.set(v.consultor_id, (realizadoPorConsultor.get(v.consultor_id) ?? 0) + 1)
   }
   const realizadoConsultorLogado = realizadoPorConsultor.get(user.id) ?? 0
-
-  const ranking = vendedores
-    .map((v) => ({ ...v, realizado: realizadoPorConsultor.get(v.id) ?? 0 }))
-    .filter((v) => v.realizado > 0)
-    .sort((a, b) => b.realizado - a.realizado)
-  const maiorDoRanking = ranking[0]?.realizado ?? 0
 
   return (
     <>
@@ -160,12 +170,6 @@ export default async function ProtecaoPage({
               Meta de Proteção
             </div>
             <div className="flex flex-wrap gap-2">
-              <form method="get" className="flex items-center gap-2">
-                <input name="mes" type="month" defaultValue={mes} />
-                <button type="submit" className="btn btn-outline btn-sm">
-                  Ver
-                </button>
-              </form>
               <Link href="/metas" className="btn btn-outline btn-sm">
                 Vendas
               </Link>
@@ -176,6 +180,39 @@ export default async function ProtecaoPage({
               )}
             </div>
           </div>
+
+          <form method="get" className="mt-3 flex flex-wrap items-end gap-2">
+            <div className="form-group" style={{ marginBottom: 0, maxWidth: 160 }}>
+              <label>Mês</label>
+              <input name="mes" type="month" defaultValue={mes} />
+            </div>
+            {veTudoUnidades && (
+              <ToggleGroup
+                name="unidade_id"
+                defaultValue={unidadeParam ?? ''}
+                options={[{ value: '', label: 'Todas as unidades' }, ...todasUnidades.map((u) => ({ value: u.id, label: u.nome }))]}
+              />
+            )}
+            <button type="submit" className="btn btn-outline btn-sm">
+              Ver
+            </button>
+          </form>
+
+          <form method="get" className="mt-3 flex flex-wrap items-end gap-2">
+            {veTudoUnidades && <input type="hidden" name="unidade_id" value={unidadeParam ?? ''} />}
+            <div className="form-group" style={{ marginBottom: 0, maxWidth: 200 }}>
+              <label>Buscar proteção pela placa</label>
+              <input name="placa" type="text" defaultValue={buscaPlaca} placeholder="ex: ABC1D23" />
+            </div>
+            <button type="submit" className="btn btn-outline btn-sm">
+              Buscar
+            </button>
+            {buscaPlaca && (
+              <Link href={`/metas/protecao${unidadeParam ? `?unidade_id=${unidadeParam}` : ''}`} className="btn btn-outline btn-sm">
+                Limpar busca
+              </Link>
+            )}
+          </form>
 
           {error && (
             <p className="mt-3 rounded-2xl bg-[var(--danger-soft)] px-3 py-2 text-[.78rem] normal-case text-[var(--danger)]">
@@ -188,7 +225,7 @@ export default async function ProtecaoPage({
             </p>
           )}
 
-          {verTudo ? (
+          {!buscaPlaca && (verTudo ? (
             <>
               {/* ── Progresso por unidade ──────────────────────────────── */}
               <div className="sec-header mt-6">
@@ -291,41 +328,6 @@ export default async function ProtecaoPage({
                   </div>
                 </form>
               )}
-
-              {/* ── Ranking ────────────────────────────────────────────── */}
-              <div className="sec-header mt-6">
-                <div className="sec-title">Progresso por consultor</div>
-              </div>
-              <div className="sec-body" style={{ padding: 0 }}>
-                {ranking.length === 0 ? (
-                  <div className="empty-state">Nenhuma proteção lançada em {mesLabel(mes)}.</div>
-                ) : (
-                  ranking.map((v, i) => (
-                    <div key={v.id} className="border-t border-[var(--border)] px-4 py-3 first:border-t-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="font-semibold text-white">
-                          {medalha[i] ? `${medalha[i]} ` : ''}
-                          {v.nome}
-                        </p>
-                        <span className="text-[.72rem] font-bold text-[var(--success)]">
-                          {protecoesLabel(v.realizado)} · {v.unidades?.nome ?? '—'}
-                        </span>
-                      </div>
-                      {/* Barra relativa ao líder do mês, não à meta: é um
-                          ranking entre pares, e o líder ancora a escala. */}
-                      <div className="meta-track mt-2">
-                        <div
-                          className="meta-fill"
-                          style={{
-                            width: `${maiorDoRanking > 0 ? (v.realizado / maiorDoRanking) * 100 : 0}%`,
-                            background: 'var(--success)',
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
             </>
           ) : (
             <div className="mt-4">
@@ -337,18 +339,24 @@ export default async function ProtecaoPage({
                 pct={metaConsultorLogado > 0 ? (realizadoConsultorLogado / metaConsultorLogado) * 100 : 0}
               />
             </div>
-          )}
+          ))}
 
           {/* ── Proteções registradas ─────────────────────────────────── */}
           <div className="sec-header mt-6">
             <div className="sec-title">
-              {verTudo ? 'Proteções registradas' : 'Minhas proteções do mês'}
+              {buscaPlaca
+                ? `Resultado da busca por "${buscaPlaca}"`
+                : verTudo
+                ? 'Proteções registradas'
+                : 'Minhas proteções do mês'}
             </div>
-            <span className="badge badge-enviado">{protecoesLabel(vendasLista.length)}</span>
+            <span className="badge badge-enviado">{protecoesLabel(listaExibida.length)}</span>
           </div>
           <div className="sec-body" style={{ padding: 0 }}>
-            {vendasLista.length === 0 ? (
-              <div className="empty-state">Nenhuma proteção lançada em {mesLabel(mes)}.</div>
+            {listaExibida.length === 0 ? (
+              <div className="empty-state">
+                {buscaPlaca ? 'Nenhuma proteção encontrada com essa placa.' : `Nenhuma proteção lançada em ${mesLabel(mes)}.`}
+              </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-[.78rem]">
@@ -364,7 +372,7 @@ export default async function ProtecaoPage({
                     </tr>
                   </thead>
                   <tbody>
-                    {vendasLista.map((v) => (
+                    {listaExibida.map((v) => (
                       <tr key={v.id} className="border-t border-[var(--border)]">
                         <td className="whitespace-nowrap px-4 py-3 normal-case text-[var(--text-muted)]">
                           {new Date(`${v.data}T12:00:00`).toLocaleDateString('pt-BR')}
