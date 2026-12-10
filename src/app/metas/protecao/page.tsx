@@ -257,19 +257,21 @@ export default async function ProtecaoPage({
                   <form action={salvarMetasProtecaoLote} className="mt-3 pb-2">
                     <input type="hidden" name="periodo" value={mes} />
 
-                    <div className="sec-header">
-                      <div className="sec-title">Meta de proteção por unidade</div>
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-[.72rem] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+                        Meta por unidade
+                      </p>
                       <button type="submit" className="btn btn-red btn-sm">
                         Salvar metas
                       </button>
                     </div>
-                    <div className="sec-body" style={{ padding: 0 }}>
+                    <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                       {unidades.map((u) => (
                         <div
                           key={u.id}
-                          className="flex items-center justify-between gap-3 border-t border-[var(--border)] px-4 py-2 first:border-t-0"
+                          className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] px-2.5 py-1.5"
                         >
-                          <span className="font-semibold text-white">{u.nome}</span>
+                          <span className="truncate text-[.74rem] font-semibold text-white">{u.nome}</span>
                           <input
                             name={`meta_unidade_${u.id}`}
                             type="number"
@@ -279,7 +281,7 @@ export default async function ProtecaoPage({
                             // width inline (não w-24): o globals.css tem
                             // `input { width: 100% }` fora de @layer, que vence
                             // o utilitário do Tailwind e esticaria o campo.
-                            style={{ width: '5rem', flex: '0 0 auto' }}
+                            style={{ width: '3.2rem', flex: '0 0 auto' }}
                             className="text-center"
                             aria-label={`Meta de proteções da unidade ${u.nome}`}
                           />
@@ -287,53 +289,52 @@ export default async function ProtecaoPage({
                       ))}
                     </div>
 
-                    <div className="sec-header mt-4">
-                      <div className="sec-title">Meta de proteção por vendedor</div>
-                    </div>
-                    <div className="sec-body" style={{ padding: 0 }}>
-                      {vendedores.length === 0 ? (
-                        <div className="empty-state">Nenhum vendedor ativo.</div>
-                      ) : (
-                        vendedores.map((v) => {
+                    <p className="mt-4 text-[.72rem] font-bold uppercase tracking-wide text-[var(--text-muted)]">
+                      Meta por vendedor
+                    </p>
+                    {vendedores.length === 0 ? (
+                      <div className="empty-state">Nenhum vendedor ativo.</div>
+                    ) : (
+                      <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+                        {vendedores.map((v) => {
                           const realizado = realizadoPorConsultor.get(v.id) ?? 0
                           const meta = metaPorConsultor.get(v.id) ?? 0
                           return (
                             <div
                               key={v.id}
-                              className="flex items-center justify-between gap-3 border-t border-[var(--border)] px-4 py-2 first:border-t-0"
+                              className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] px-2.5 py-1.5"
                             >
-                              <div className="min-w-0 flex-1">
-                                <p className="truncate font-semibold text-white">{v.nome}</p>
-                                <p className="text-[.7rem] normal-case text-[var(--text-muted)]">
-                                  {v.unidades?.nome ?? '—'}
-                                </p>
-                              </div>
-                              <input
-                                name={`meta_consultor_${v.id}`}
-                                type="number"
-                                min="0"
-                                step="1"
-                                defaultValue={meta}
-                                // width inline (não w-24): o globals.css tem
-                                // `input { width: 100% }` fora de @layer, que vence
-                                // o utilitário do Tailwind e esticaria o campo,
-                                // espremendo o nome do vendedor.
-                                style={{ width: '5rem', flex: '0 0 auto' }}
-                                className="text-center"
-                                aria-label={`Meta de proteções de ${v.nome}`}
-                              />
-                              <span
-                                className="w-16 text-right text-[.78rem] font-bold"
-                                style={{ color: metaColor(meta > 0 ? (realizado / meta) * 100 : 0).fillColor }}
-                                title="Realizado no mês"
-                              >
-                                {realizado}
+                              <span className="min-w-0 truncate text-[.74rem] font-semibold text-white" title={v.unidades?.nome ?? '—'}>
+                                {v.nome}
                               </span>
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                <input
+                                  name={`meta_consultor_${v.id}`}
+                                  type="number"
+                                  min="0"
+                                  step="1"
+                                  defaultValue={meta}
+                                  // width inline (não w-24): o globals.css tem
+                                  // `input { width: 100% }` fora de @layer, que
+                                  // vence o utilitário do Tailwind e esticaria
+                                  // o campo, espremendo o nome do vendedor.
+                                  style={{ width: '3.2rem', flex: '0 0 auto' }}
+                                  className="text-center"
+                                  aria-label={`Meta de proteções de ${v.nome}`}
+                                />
+                                <span
+                                  className="w-6 text-right text-[.74rem] font-bold"
+                                  style={{ color: metaColor(meta > 0 ? (realizado / meta) * 100 : 0).fillColor }}
+                                  title="Realizado no mês"
+                                >
+                                  {realizado}
+                                </span>
+                              </div>
                             </div>
                           )
-                        })
-                      )}
-                    </div>
+                        })}
+                      </div>
+                    )}
                   </form>
                 </details>
               )}
