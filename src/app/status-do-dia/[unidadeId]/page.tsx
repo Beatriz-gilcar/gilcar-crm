@@ -181,9 +181,14 @@ export default async function StatusDoDiaDetalhePage({
               <div className="sec-title">
                 {unidade.nome} — {new Date(`${data}T12:00:00`).toLocaleDateString('pt-BR')}
               </div>
-              <span className={`badge ${diaAprovado ? 'badge-aprovado' : 'badge-pendente'}`}>
-                {diaAprovado ? 'Aprovado' : 'Aberto'}
-              </span>
+              <div className="flex items-center gap-2">
+                <a href={`/api/export/status-do-dia/${unidadeId}?data=${data}`} className="btn btn-outline btn-sm">
+                  Exportar CSV
+                </a>
+                <span className={`badge ${diaAprovado ? 'badge-aprovado' : 'badge-pendente'}`}>
+                  {diaAprovado ? 'Aprovado' : 'Aberto'}
+                </span>
+              </div>
             </div>
             <div className="sec-body" style={{ padding: 0 }}>
               {rows.length === 0 ? (
