@@ -173,6 +173,12 @@ export default async function ProtecaoPage({
               <Link href="/metas" className="btn btn-outline btn-sm">
                 Vendas
               </Link>
+              <a
+                href={`/api/export/protecao?mes=${mes}${unidadeFiltro ? `&unidade_id=${unidadeFiltro}` : ''}`}
+                className="btn btn-outline btn-sm"
+              >
+                Exportar CSV
+              </a>
               {!soLeitura && (
                 <Link href="/metas/protecao/new" className="btn btn-red btn-sm">
                   + Lançar proteção

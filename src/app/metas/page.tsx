@@ -139,6 +139,9 @@ export default async function MetasPage({
               <Link href="/metas/protecao" className="btn btn-outline btn-sm">
                 Proteção
               </Link>
+              <a href={`/api/export/vendas?mes=${mes}`} className="btn btn-outline btn-sm">
+                Exportar CSV
+              </a>
               {isAdmin && (
                 <Link href="/metas/definir" className="btn btn-outline btn-sm">
                   Definir metas
