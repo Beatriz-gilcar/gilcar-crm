@@ -13,6 +13,7 @@ type ProcessoRow = {
   numero: string
   veiculo_placa: string | null
   vendedor: string | null
+  gerente_responsavel: string | null
   autor: string
   data_audiencia: string | null
   status: string
@@ -59,7 +60,7 @@ export default async function ProcessosPage({
 
   let query = supabase
     .from('processos')
-    .select('id, numero, veiculo_placa, vendedor, autor, data_audiencia, status, unidades(nome)')
+    .select('id, numero, veiculo_placa, vendedor, gerente_responsavel, autor, data_audiencia, status, unidades(nome)')
     .order('created_at', { ascending: false })
 
   if (unidadeFiltro) query = query.eq('unidade_id', unidadeFiltro)
@@ -155,6 +156,11 @@ export default async function ProcessosPage({
                     <p className="text-[.78rem] normal-case text-[var(--text-muted)]">Autor: {p.autor}</p>
                     {p.vendedor && (
                       <p className="text-[.78rem] normal-case text-[var(--text-muted)]">Vendedor: {p.vendedor}</p>
+                    )}
+                    {p.gerente_responsavel && (
+                      <p className="text-[.78rem] normal-case text-[var(--text-muted)]">
+                        Gerente responsável: {p.gerente_responsavel}
+                      </p>
                     )}
                     <p className="text-[.72rem] normal-case text-[var(--text-muted)]">
                       Audiência: {p.data_audiencia ? new Date(`${p.data_audiencia}T00:00:00`).toLocaleDateString('pt-BR') : 'não marcada'}

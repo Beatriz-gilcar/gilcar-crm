@@ -11,12 +11,13 @@ function processoFields(formData: FormData) {
   const unidade_id = formData.get('unidade_id') as string
   const veiculo_placa = (formData.get('veiculo_placa') as string)?.trim().toUpperCase() || null
   const vendedor = (formData.get('vendedor') as string)?.trim() || null
+  const gerente_responsavel = (formData.get('gerente_responsavel') as string)?.trim() || null
   const autor = (formData.get('autor') as string)?.trim()
   const motivo = (formData.get('motivo') as string)?.trim() || null
   const data_audiencia = (formData.get('data_audiencia') as string) || null
   const status = (formData.get('status') as string) || 'aberto'
 
-  return { numero, unidade_id, veiculo_placa, vendedor, autor, motivo, data_audiencia, status }
+  return { numero, unidade_id, veiculo_placa, vendedor, gerente_responsavel, autor, motivo, data_audiencia, status }
 }
 
 async function requireGerencia() {

@@ -15,6 +15,7 @@ type ProcessoDetail = {
   unidade_id: string
   veiculo_placa: string | null
   vendedor: string | null
+  gerente_responsavel: string | null
   autor: string
   motivo: string | null
   data_audiencia: string | null
@@ -56,7 +57,9 @@ export default async function ProcessoDetailPage({
 
   const { data: processo } = await supabase
     .from('processos')
-    .select('id, numero, unidade_id, veiculo_placa, vendedor, autor, motivo, data_audiencia, status, unidades(nome)')
+    .select(
+      'id, numero, unidade_id, veiculo_placa, vendedor, gerente_responsavel, autor, motivo, data_audiencia, status, unidades(nome)'
+    )
     .eq('id', id)
     .single<ProcessoDetail>()
 
@@ -105,6 +108,7 @@ export default async function ProcessoDetailPage({
                 <p>Unidade: {processo.unidades?.nome ?? '—'}</p>
                 <p>Placa do veículo: {processo.veiculo_placa ?? '—'}</p>
                 <p>Vendedor: {processo.vendedor ?? '—'}</p>
+                <p>Gerente responsável: {processo.gerente_responsavel ?? '—'}</p>
                 <p>Autor: {processo.autor}</p>
                 {processo.motivo && <p>Motivo: {processo.motivo}</p>}
                 <p>
@@ -158,6 +162,11 @@ export default async function ProcessoDetailPage({
                     <label>Vendedor</label>
                     <input name="vendedor" type="text" defaultValue={processo.vendedor ?? ''} />
                   </div>
+                </div>
+
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label>Gerente responsável</label>
+                  <input name="gerente_responsavel" type="text" defaultValue={processo.gerente_responsavel ?? ''} />
                 </div>
 
                 <div className="form-group" style={{ marginBottom: 0 }}>

@@ -98,6 +98,11 @@ export default async function NewProcessoPage({
             </div>
 
             <div className="form-group" style={{ marginBottom: 0 }}>
+              <label>Gerente responsável</label>
+              <input name="gerente_responsavel" type="text" placeholder="Opcional" />
+            </div>
+
+            <div className="form-group" style={{ marginBottom: 0 }}>
               <label>Autor</label>
               <input name="autor" type="text" required />
             </div>
