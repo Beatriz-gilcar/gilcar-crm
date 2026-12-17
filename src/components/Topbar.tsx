@@ -29,6 +29,7 @@ type NavKey =
   | 'relatorios'
   | 'ranking-agendamentos'
   | 'escalas'
+  | 'processos'
 
 // Abas usadas várias vezes por dia: continuam soltas no menu. O resto entra
 // no painel "Mais" (ver GRUPOS_MAIS) pra não estourar a largura — o nav
@@ -39,7 +40,7 @@ const GRUPOS_MAIS: { titulo: string; chaves: NavKey[] }[] = [
   { titulo: 'Atendimento', chaves: ['status-do-dia', 'abastecimento'] },
   {
     titulo: 'Resultados',
-    chaves: ['metas', 'premiacao', 'ranking-agendamentos', 'despesas', 'pagamentos', 'estoque-contagem'],
+    chaves: ['metas', 'premiacao', 'ranking-agendamentos', 'despesas', 'pagamentos', 'estoque-contagem', 'processos'],
   },
   { titulo: 'Equipe', chaves: ['mural', 'escalas', 'holerites-rh', 'sdr', 'admin', 'treinamento', 'avaliacao-gerentes'] },
 ]
@@ -167,6 +168,12 @@ export function Topbar({
 
   if (veContagemEstoque) {
     navItems.push({ key: 'estoque-contagem', href: '/estoque/contagem', label: 'Contagem de Estoque' })
+  }
+
+  // Processos jurídicos: gerência da própria unidade, visualizador (lê tudo)
+  // e admin — mesmo corte de acesso da página (podeVerTudo).
+  if (verTudo) {
+    navItems.push({ key: 'processos', href: '/processos', label: 'Processos' })
   }
 
   // Nav enxuto (SDR, pós-venda, social media, financeiro, conferência de
