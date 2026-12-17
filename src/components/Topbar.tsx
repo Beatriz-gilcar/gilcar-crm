@@ -39,7 +39,7 @@ const GRUPOS_MAIS: { titulo: string; chaves: NavKey[] }[] = [
   { titulo: 'Atendimento', chaves: ['status-do-dia', 'abastecimento'] },
   {
     titulo: 'Resultados',
-    chaves: ['metas', 'premiacao', 'ranking-agendamentos', 'despesas', 'relatorios', 'pagamentos', 'estoque-contagem'],
+    chaves: ['metas', 'premiacao', 'ranking-agendamentos', 'despesas', 'pagamentos', 'estoque-contagem'],
   },
   { titulo: 'Equipe', chaves: ['mural', 'escalas', 'holerites-rh', 'sdr', 'admin', 'treinamento', 'avaliacao-gerentes'] },
 ]
@@ -163,12 +163,6 @@ export function Topbar({
 
   if (veDespesas) {
     navItems.push({ key: 'despesas', href: '/despesas', label: 'Despesas' })
-  }
-
-  // Relatórios (giro de estoque, comissões, piores negócios): admin sempre
-  // vê, além de quem já tem ve_despesas — pedido explícito da usuária.
-  if (isAdmin || veDespesas) {
-    navItems.push({ key: 'relatorios', href: '/relatorios', label: 'Relatórios' })
   }
 
   if (veContagemEstoque) {
