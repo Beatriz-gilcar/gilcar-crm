@@ -181,6 +181,16 @@ export default async function ProcessoDetailPage({
                   </button>
                 </form>
               )}
+              {podeEditar && (
+                <a
+                  href={`/processos/${processo.id}/pdf?previa=1`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-outline btn-sm"
+                >
+                  Ver prévia
+                </a>
+              )}
               <a href={`/processos/${processo.id}/pdf`} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
                 Exportar PDF
               </a>

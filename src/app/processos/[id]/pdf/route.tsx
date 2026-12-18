@@ -2,6 +2,7 @@ import { renderToBuffer } from '@react-pdf/renderer'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { isGerenciaCargo } from '@/lib/membros'
 import { DOCUMENTO_CATEGORIAS } from '@/lib/processos'
 import { ProcessoPdfDocument, type ProcessoPdfData, type DocumentoLinha } from './ProcessoPdfDocument'
 
@@ -9,6 +10,7 @@ const A4: [number, number] = [595.28, 841.89]
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  const previa = new URL(request.url).searchParams.get('previa') === '1'
   const supabase = await createClient()
 
   const {
@@ -17,6 +19,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
   if (!user) {
     return new Response('Não autorizado', { status: 401 })
+  }
+
+  if (previa) {
+    const { data: profile } = await supabase.from('profiles').select('cargo').eq('id', user.id).single<{ cargo: string }>()
+    if (!isGerenciaCargo(profile?.cargo)) {
+      return new Response('Não autorizado', { status: 403 })
+    }
   }
 
   const { data: processo } = await supabase
@@ -42,6 +51,18 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const documentos = documentosRaw ?? []
 
   const capaBuffer = await renderToBuffer(<ProcessoPdfDocument processo={processo} documentos={documentos} />)
+
+  // Prévia: só a capa com os dados do processo, sem baixar/mesclar os
+  // anexos — bem mais rápido, útil pra conferir antes de exportar de vez.
+  if (previa) {
+    return new Response(new Uint8Array(capaBuffer), {
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `inline; filename="previa-processo-${id.slice(0, 8)}.pdf"`,
+      },
+    })
+  }
+
   const pdfDoc = await PDFDocument.load(capaBuffer)
   const fonte = await pdfDoc.embedFont(StandardFonts.HelveticaBold)
   const admin = createAdminClient()
