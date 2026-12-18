@@ -18,8 +18,6 @@ type NavKey =
   | 'gerencia'
   | 'admin'
   | 'mural'
-  | 'holerites'
-  | 'holerites-rh'
   | 'boletos'
   | 'despesas'
   | 'pagamentos'
@@ -42,7 +40,7 @@ const GRUPOS_MAIS: { titulo: string; chaves: NavKey[] }[] = [
     titulo: 'Resultados',
     chaves: ['metas', 'premiacao', 'ranking-agendamentos', 'despesas', 'pagamentos', 'estoque-contagem', 'processos'],
   },
-  { titulo: 'Equipe', chaves: ['mural', 'escalas', 'holerites-rh', 'sdr', 'admin', 'treinamento', 'avaliacao-gerentes'] },
+  { titulo: 'Equipe', chaves: ['mural', 'escalas', 'sdr', 'admin', 'treinamento', 'avaliacao-gerentes'] },
 ]
 
 export function Topbar({
@@ -53,7 +51,6 @@ export function Topbar({
   // telas pra ler, e são as policies do banco que impedem ele de escrever.
   verTudo,
   isAdmin = false,
-  gerenciaHolerites = false,
   veDespesas = false,
   veContagemEstoque = false,
   active,
@@ -62,14 +59,11 @@ export function Topbar({
   cargo: string
   verTudo: boolean
   isAdmin?: boolean
-  // Painel de gestão de Holerites: restrito à Beatriz (flag por pessoa),
-  // não a qualquer admin — Junior é admin mas não gerencia esse módulo.
-  gerenciaHolerites?: boolean
-  // Despesas por unidade: restrito ao Junior (flag por pessoa), mesmo
-  // padrão de gerenciaHolerites — não é "todo admin".
+  // Despesas por unidade: restrito ao Junior (flag por pessoa) — não é
+  // "todo admin".
   veDespesas?: boolean
   // Conferência física de estoque: flag por pessoa (profiles.acesso_financeiro),
-  // hoje só o Emerson Batista — mesmo padrão de gerenciaHolerites/veDespesas.
+  // hoje só o Emerson Batista — mesmo padrão de veDespesas.
   veContagemEstoque?: boolean
   active: NavKey | ''
 }) {
@@ -156,10 +150,6 @@ export function Topbar({
   // da página.
   if (isAdmin) {
     navItems.push({ key: 'escalas', href: '/escalas', label: 'Escalas' })
-  }
-
-  if (gerenciaHolerites) {
-    navItems.push({ key: 'holerites-rh', href: '/holerites/rh', label: 'Holerites RH' })
   }
 
   if (veDespesas) {

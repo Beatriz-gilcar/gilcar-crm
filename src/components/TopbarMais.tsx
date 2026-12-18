@@ -12,8 +12,6 @@ const ICONE: Record<string, string> = {
   metas: '🎯',
   premiacao: '🏆',
   mural: '📌',
-  holerites: '💰',
-  'holerites-rh': '🧾',
   despesas: '💸',
   pagamentos: '💳',
   'estoque-contagem': '📋',
