@@ -146,6 +146,22 @@ export async function salvarChecklist(formData: FormData) {
   redirect(`/processos/${id}`)
 }
 
+// Registra a data do envio e manda pro WhatsApp em seguida — o form chama essa
+// action com formTarget="_blank", então o redirect final abre numa aba nova.
+export async function registrarEnvioWhatsapp(formData: FormData) {
+  const { supabase } = await requireGerencia()
+  const id = formData.get('processo_id') as string
+  const mensagem = formData.get('mensagem') as string
+
+  const { error } = await supabase.from('processos').update({ whatsapp_enviado_em: new Date().toISOString() }).eq('id', id)
+  if (error) {
+    console.error('Falha ao registrar envio por WhatsApp do processo', id, error)
+  }
+
+  revalidatePath(`/processos/${id}`)
+  redirect(`https://wa.me/?text=${encodeURIComponent(mensagem)}`)
+}
+
 export async function excluirProcesso(formData: FormData) {
   const { supabase } = await requireGerencia()
   const id = formData.get('id') as string

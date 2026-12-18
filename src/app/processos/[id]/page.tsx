@@ -14,7 +14,14 @@ import {
   checklistValorLabel,
   type Checklist,
 } from '@/lib/processos'
-import { atualizarProcesso, excluirProcesso, enviarDocumento, excluirDocumento, salvarChecklist } from '../actions'
+import {
+  atualizarProcesso,
+  excluirProcesso,
+  enviarDocumento,
+  excluirDocumento,
+  salvarChecklist,
+  registrarEnvioWhatsapp,
+} from '../actions'
 
 type ProfileSummary = { nome: string; cargo: string; unidade_id: string | null }
 type Unidade = { id: string; nome: string }
@@ -39,12 +46,17 @@ type ProcessoDetail = {
   causa_raiz: string | null
   resumo: string | null
   checklist: Checklist | null
+  whatsapp_enviado_em: string | null
   unidades: { nome: string } | null
 }
 type Documento = { id: string; categoria: string; nome_arquivo: string; created_at: string }
 
 function fmtData(iso: string | null): string {
   return iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('pt-BR') : '—'
+}
+
+function fmtDataHora(iso: string | null): string {
+  return iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—'
 }
 
 export default async function ProcessoDetailPage({
@@ -81,7 +93,7 @@ export default async function ProcessoDetailPage({
   const { data: processo } = await supabase
     .from('processos')
     .select(
-      'id, numero, unidade_id, veiculo_placa, data_venda, vendedor, gerente_responsavel, autor, contato, tipo, pedido_cliente, status, advogado_pedido_em, prazo_resposta, responsavel_provas, provas_enviadas_em, acordo_desfecho, causa_raiz, resumo, checklist, unidades(nome)'
+      'id, numero, unidade_id, veiculo_placa, data_venda, vendedor, gerente_responsavel, autor, contato, tipo, pedido_cliente, status, advogado_pedido_em, prazo_resposta, responsavel_provas, provas_enviadas_em, acordo_desfecho, causa_raiz, resumo, checklist, whatsapp_enviado_em, unidades(nome)'
     )
     .eq('id', id)
     .single<ProcessoDetail>()
@@ -137,7 +149,6 @@ export default async function ProcessoDetailPage({
   ]
     .filter((linha): linha is string => linha !== null)
     .join('\n')
-  const linkWhatsapp = `https://wa.me/?text=${encodeURIComponent(mensagemWhatsapp)}`
 
   return (
     <>
@@ -160,14 +171,25 @@ export default async function ProcessoDetailPage({
             </div>
             <span className="badge badge-neutro">{processoStatusLabel[processo.status] ?? processo.status}</span>
             <div className="ml-auto flex items-center gap-2">
-              <a href={linkWhatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
-                Enviar por WhatsApp
-              </a>
+              {podeEditar && (
+                <form action={registrarEnvioWhatsapp}>
+                  <input type="hidden" name="processo_id" value={processo.id} />
+                  <input type="hidden" name="mensagem" value={mensagemWhatsapp} />
+                  <button type="submit" formTarget="_blank" className="btn btn-outline btn-sm">
+                    Enviar por WhatsApp
+                  </button>
+                </form>
+              )}
               <a href={`/processos/${processo.id}/pdf`} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
                 Exportar PDF
               </a>
             </div>
           </div>
+          {processo.whatsapp_enviado_em && (
+            <p className="mt-1 text-[.68rem] normal-case text-[var(--text-muted)]">
+              Último envio por WhatsApp: {fmtDataHora(processo.whatsapp_enviado_em)}
+            </p>
+          )}
 
           {!podeEditar ? (
             <div className="mt-2">
