@@ -13,7 +13,6 @@ export type ProcessoPdfData = {
   tipo: string | null
   pedido_cliente: string | null
   status: string
-  advogado_pedido: string | null
   advogado_pedido_em: string | null
   prazo_resposta: string | null
   responsavel_provas: string | null
@@ -153,9 +152,6 @@ export function ProcessoPdfDocument({
         </View>
 
         <Text style={styles.secTitle}>Pedido do advogado</Text>
-        <View style={styles.row}>
-          <Campo label="O que pediu" value={processo.advogado_pedido} flex={2} />
-        </View>
         <View style={styles.row}>
           <Campo label="Quando pediu" value={fmtData(processo.advogado_pedido_em)} />
           <Campo label="Prazo pra responder" value={fmtData(processo.prazo_resposta)} />

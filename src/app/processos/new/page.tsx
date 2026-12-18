@@ -141,11 +141,6 @@ export default async function NewProcessoPage({
               Pedido do advogado
             </div>
 
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label>O que o advogado pediu</label>
-              <textarea name="advogado_pedido" rows={2} />
-            </div>
-
             <div className="grid2">
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label>Quando pediu</label>

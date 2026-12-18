@@ -30,7 +30,6 @@ type ProcessoDetail = {
   tipo: string | null
   pedido_cliente: string | null
   status: string
-  advogado_pedido: string | null
   advogado_pedido_em: string | null
   prazo_resposta: string | null
   responsavel_provas: string | null
@@ -81,7 +80,7 @@ export default async function ProcessoDetailPage({
   const { data: processo } = await supabase
     .from('processos')
     .select(
-      'id, numero, unidade_id, veiculo_placa, data_venda, vendedor, gerente_responsavel, autor, contato, tipo, pedido_cliente, status, advogado_pedido, advogado_pedido_em, prazo_resposta, responsavel_provas, provas_enviadas_em, acordo_desfecho, causa_raiz, resumo, checklist, unidades(nome)'
+      'id, numero, unidade_id, veiculo_placa, data_venda, vendedor, gerente_responsavel, autor, contato, tipo, pedido_cliente, status, advogado_pedido_em, prazo_resposta, responsavel_provas, provas_enviadas_em, acordo_desfecho, causa_raiz, resumo, checklist, unidades(nome)'
     )
     .eq('id', id)
     .single<ProcessoDetail>()
@@ -146,7 +145,6 @@ export default async function ProcessoDetailPage({
                 <p>Placa do veículo: {processo.veiculo_placa ?? '—'} · Venda em: {fmtData(processo.data_venda)}</p>
                 <p>Tipo: {processo.tipo ? processoTipoLabel[processo.tipo] : '—'}</p>
                 {processo.pedido_cliente && <p>O que o cliente pede: {processo.pedido_cliente}</p>}
-                {processo.advogado_pedido && <p>Pedido do advogado: {processo.advogado_pedido}</p>}
                 <p>
                   Pedido em: {fmtData(processo.advogado_pedido_em)} · Prazo pra responder: {fmtData(processo.prazo_resposta)}
                 </p>
@@ -252,11 +250,6 @@ export default async function ProcessoDetailPage({
 
                 <div className="sec-title mt-1" style={{ borderBottom: 'none', paddingBottom: 0, fontSize: '.78rem' }}>
                   Pedido do advogado
-                </div>
-
-                <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label>O que o advogado pediu</label>
-                  <textarea name="advogado_pedido" rows={2} defaultValue={processo.advogado_pedido ?? ''} />
                 </div>
 
                 <div className="grid2">

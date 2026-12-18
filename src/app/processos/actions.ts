@@ -19,7 +19,6 @@ function processoFields(formData: FormData) {
   const tipo = (formData.get('tipo') as string) || null
   const pedido_cliente = (formData.get('pedido_cliente') as string)?.trim() || null
   const status = (formData.get('status') as string) || 'aguardando_provas'
-  const advogado_pedido = (formData.get('advogado_pedido') as string)?.trim() || null
   const advogado_pedido_em = (formData.get('advogado_pedido_em') as string) || null
   const prazo_resposta = (formData.get('prazo_resposta') as string) || null
   const responsavel_provas = (formData.get('responsavel_provas') as string)?.trim() || null
@@ -41,7 +40,6 @@ function processoFields(formData: FormData) {
     tipo,
     pedido_cliente,
     status,
-    advogado_pedido,
     advogado_pedido_em,
     prazo_resposta,
     responsavel_provas,
