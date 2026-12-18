@@ -7,6 +7,12 @@ import { createClient } from '@/lib/supabase/server'
 import { isGerenciaCargo } from '@/lib/membros'
 import { CHECKLIST_PROVAS, DOCUMENTO_CATEGORIAS, type ChecklistValor } from '@/lib/processos'
 
+function somaDias(dataISO: string, dias: number): string {
+  const data = new Date(`${dataISO}T00:00:00`)
+  data.setDate(data.getDate() + dias)
+  return data.toISOString().slice(0, 10)
+}
+
 function processoFields(formData: FormData) {
   const numero = (formData.get('numero') as string)?.trim()
   const unidade_id = formData.get('unidade_id') as string
@@ -20,7 +26,10 @@ function processoFields(formData: FormData) {
   const pedido_cliente = (formData.get('pedido_cliente') as string)?.trim() || null
   const status = (formData.get('status') as string) || 'aguardando_provas'
   const advogado_pedido_em = (formData.get('advogado_pedido_em') as string) || null
-  const prazo_resposta = (formData.get('prazo_resposta') as string) || null
+  const prazo_dias = Number(formData.get('prazo_dias')) || 2
+  // Prazo pra responder = data do pedido + prazo_dias — só dá pra calcular
+  // se a data do pedido estiver preenchida.
+  const prazo_resposta = advogado_pedido_em ? somaDias(advogado_pedido_em, prazo_dias) : null
   const responsavel_provas = (formData.get('responsavel_provas') as string)?.trim() || null
   const provas_enviadas_em = (formData.get('provas_enviadas_em') as string) || null
   const acordo_desfecho = (formData.get('acordo_desfecho') as string)?.trim() || null
@@ -41,6 +50,7 @@ function processoFields(formData: FormData) {
     pedido_cliente,
     status,
     advogado_pedido_em,
+    prazo_dias,
     prazo_resposta,
     responsavel_provas,
     provas_enviadas_em,

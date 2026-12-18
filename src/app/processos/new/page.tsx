@@ -147,8 +147,8 @@ export default async function NewProcessoPage({
                 <input name="advogado_pedido_em" type="date" />
               </div>
               <div className="form-group" style={{ marginBottom: 0 }}>
-                <label>Prazo pra responder</label>
-                <input name="prazo_resposta" type="date" />
+                <label>Prazo máximo pra responder (dias)</label>
+                <input name="prazo_dias" type="number" min="0" step="1" defaultValue={2} />
               </div>
             </div>
 

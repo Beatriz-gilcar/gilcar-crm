@@ -18,7 +18,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     .from('processos')
     .select(
       `numero, autor, contato, vendedor, gerente_responsavel, veiculo_placa, data_venda, tipo, pedido_cliente,
-       status, advogado_pedido_em, prazo_resposta, responsavel_provas, provas_enviadas_em,
+       status, advogado_pedido_em, prazo_dias, prazo_resposta, responsavel_provas, provas_enviadas_em,
        acordo_desfecho, causa_raiz, resumo, checklist, unidades(nome)`
     )
     .eq('id', id)

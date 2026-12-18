@@ -39,6 +39,7 @@ type ProcessoDetail = {
   pedido_cliente: string | null
   status: string
   advogado_pedido_em: string | null
+  prazo_dias: number
   prazo_resposta: string | null
   responsavel_provas: string | null
   provas_enviadas_em: string | null
@@ -93,7 +94,7 @@ export default async function ProcessoDetailPage({
   const { data: processo } = await supabase
     .from('processos')
     .select(
-      'id, numero, unidade_id, veiculo_placa, data_venda, vendedor, gerente_responsavel, autor, contato, tipo, pedido_cliente, status, advogado_pedido_em, prazo_resposta, responsavel_provas, provas_enviadas_em, acordo_desfecho, causa_raiz, resumo, checklist, whatsapp_enviado_em, unidades(nome)'
+      'id, numero, unidade_id, veiculo_placa, data_venda, vendedor, gerente_responsavel, autor, contato, tipo, pedido_cliente, status, advogado_pedido_em, prazo_dias, prazo_resposta, responsavel_provas, provas_enviadas_em, acordo_desfecho, causa_raiz, resumo, checklist, whatsapp_enviado_em, unidades(nome)'
     )
     .eq('id', id)
     .single<ProcessoDetail>()
@@ -136,7 +137,7 @@ export default async function ProcessoDetailPage({
     processo.pedido_cliente ? `O que o cliente pede: ${processo.pedido_cliente}` : null,
     '',
     '*Pedido do advogado*',
-    `Pedido em: ${fmtData(processo.advogado_pedido_em)} · Prazo pra responder: ${fmtData(processo.prazo_resposta)}`,
+    `Pedido em: ${fmtData(processo.advogado_pedido_em)} · Prazo pra responder: ${fmtData(processo.prazo_resposta)} (${processo.prazo_dias} dias)`,
     `Responsável por juntar provas: ${processo.responsavel_provas ?? '—'}`,
     `Provas enviadas em: ${fmtData(processo.provas_enviadas_em)}`,
     '',
@@ -202,7 +203,8 @@ export default async function ProcessoDetailPage({
                 <p>Tipo: {processo.tipo ? processoTipoLabel[processo.tipo] : '—'}</p>
                 {processo.pedido_cliente && <p>O que o cliente pede: {processo.pedido_cliente}</p>}
                 <p>
-                  Pedido em: {fmtData(processo.advogado_pedido_em)} · Prazo pra responder: {fmtData(processo.prazo_resposta)}
+                  Pedido em: {fmtData(processo.advogado_pedido_em)} · Prazo pra responder: {fmtData(processo.prazo_resposta)} (
+                  {processo.prazo_dias} dias)
                 </p>
                 <p>Responsável por juntar provas: {processo.responsavel_provas ?? '—'}</p>
                 <p>Provas enviadas em: {fmtData(processo.provas_enviadas_em)}</p>
@@ -314,8 +316,8 @@ export default async function ProcessoDetailPage({
                     <input name="advogado_pedido_em" type="date" defaultValue={processo.advogado_pedido_em ?? ''} />
                   </div>
                   <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label>Prazo pra responder</label>
-                    <input name="prazo_resposta" type="date" defaultValue={processo.prazo_resposta ?? ''} />
+                    <label>Prazo máximo pra responder (dias)</label>
+                    <input name="prazo_dias" type="number" min="0" step="1" defaultValue={processo.prazo_dias} />
                   </div>
                 </div>
 
