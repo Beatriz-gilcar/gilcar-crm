@@ -46,6 +46,13 @@ export const CHECKLIST_PROVAS: { chave: string; label: string }[] = [
 export type ChecklistValor = 'sim' | 'nao' | 'nao_aplica'
 export type Checklist = Record<string, ChecklistValor | undefined>
 
+export function checklistValorLabel(valor: ChecklistValor | undefined): string {
+  if (valor === 'sim') return 'Sim'
+  if (valor === 'nao') return 'Não'
+  if (valor === 'nao_aplica') return 'N/A'
+  return '—'
+}
+
 // % concluído = itens marcados "sim" sobre os itens que de fato se aplicam
 // (itens "não se aplica" saem do denominador, senão o processo nunca chega a
 // 100% quando alguma prova simplesmente não existe nesse caso).

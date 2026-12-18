@@ -1,6 +1,13 @@
 import { Document, Page, Text, View, Image, StyleSheet } from '@react-pdf/renderer'
 import { GILCAR_LOGO } from '@/lib/logo'
-import { processoStatusLabel, processoTipoLabel, DOCUMENTO_CATEGORIAS, CHECKLIST_PROVAS, type Checklist } from '@/lib/processos'
+import {
+  processoStatusLabel,
+  processoTipoLabel,
+  DOCUMENTO_CATEGORIAS,
+  CHECKLIST_PROVAS,
+  checklistValorLabel,
+  type Checklist,
+} from '@/lib/processos'
 
 export type ProcessoPdfData = {
   numero: string
@@ -101,13 +108,6 @@ function Campo({ label, value, flex = 1 }: { label: string; value: string | null
       <Text style={styles.campoValue}>{value ? value : '—'}</Text>
     </View>
   )
-}
-
-function checklistValorLabel(valor: string | undefined) {
-  if (valor === 'sim') return 'Sim'
-  if (valor === 'nao') return 'Não'
-  if (valor === 'nao_aplica') return 'N/A'
-  return '—'
 }
 
 export function ProcessoPdfDocument({

@@ -11,6 +11,7 @@ import {
   DOCUMENTO_CATEGORIAS,
   CHECKLIST_PROVAS,
   percentChecklist,
+  checklistValorLabel,
   type Checklist,
 } from '@/lib/processos'
 import { atualizarProcesso, excluirProcesso, enviarDocumento, excluirDocumento, salvarChecklist } from '../actions'
@@ -110,6 +111,34 @@ export default async function ProcessoDetailPage({
   const documentosDaAba = documentos.filter((d) => d.categoria === abaAtiva)
   const percent = percentChecklist(processo.checklist)
 
+  // Resumo do processo pronto pra mandar pro advogado — mesmo padrão do
+  // botão "Enviar por WhatsApp" do Pós-venda (wa.me sem número, abre o
+  // seletor de contato).
+  const mensagemWhatsapp = [
+    `*Processo ${processo.numero} — ${processo.autor}*`,
+    `${processo.unidades?.nome ?? '—'} · ${processoStatusLabel[processo.status] ?? processo.status}`,
+    '',
+    `Vendedor: ${processo.vendedor ?? '—'}`,
+    `Gerente responsável: ${processo.gerente_responsavel ?? '—'}`,
+    processo.veiculo_placa ? `Veículo: ${processo.veiculo_placa}` : null,
+    processo.pedido_cliente ? `O que o cliente pede: ${processo.pedido_cliente}` : null,
+    '',
+    '*Pedido do advogado*',
+    `Pedido em: ${fmtData(processo.advogado_pedido_em)} · Prazo pra responder: ${fmtData(processo.prazo_resposta)}`,
+    `Responsável por juntar provas: ${processo.responsavel_provas ?? '—'}`,
+    `Provas enviadas em: ${fmtData(processo.provas_enviadas_em)}`,
+    '',
+    `*Checklist de provas — ${percent}% concluído*`,
+    ...CHECKLIST_PROVAS.map((item) => `• ${item.label}: ${checklistValorLabel(processo.checklist?.[item.chave])}`),
+    '',
+    '*Documentos anexados*',
+    ...DOCUMENTO_CATEGORIAS.map((c) => `${c.titulo}: ${documentos.filter((d) => d.categoria === c.chave).length}`),
+    ...(processo.resumo ? ['', '*Resumo*', processo.resumo] : []),
+  ]
+    .filter((linha): linha is string => linha !== null)
+    .join('\n')
+  const linkWhatsapp = `https://wa.me/?text=${encodeURIComponent(mensagemWhatsapp)}`
+
   return (
     <>
       <Topbar
@@ -130,9 +159,14 @@ export default async function ProcessoDetailPage({
               {processo.numero} — {processo.autor}
             </div>
             <span className="badge badge-neutro">{processoStatusLabel[processo.status] ?? processo.status}</span>
-            <a href={`/processos/${processo.id}/pdf`} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm ml-auto">
-              Exportar PDF
-            </a>
+            <div className="ml-auto flex items-center gap-2">
+              <a href={linkWhatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
+                Enviar por WhatsApp
+              </a>
+              <a href={`/processos/${processo.id}/pdf`} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
+                Exportar PDF
+              </a>
+            </div>
           </div>
 
           {!podeEditar ? (
@@ -333,13 +367,7 @@ export default async function ProcessoDetailPage({
                     <div key={item.chave} className="flex items-center justify-between gap-2 text-[.78rem] normal-case text-white">
                       <span>{item.label}</span>
                       <span className="text-[var(--text-muted)]">
-                        {processo.checklist?.[item.chave] === 'sim'
-                          ? 'Sim'
-                          : processo.checklist?.[item.chave] === 'nao_aplica'
-                          ? 'N/A'
-                          : processo.checklist?.[item.chave] === 'nao'
-                          ? 'Não'
-                          : '—'}
+                        {checklistValorLabel(processo.checklist?.[item.chave])}
                       </span>
                     </div>
                   ))}
