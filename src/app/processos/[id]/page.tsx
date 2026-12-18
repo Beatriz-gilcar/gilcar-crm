@@ -330,6 +330,9 @@ export default async function ProcessoDetailPage({
                     <input name="prazo_dias" type="number" min="0" step="1" defaultValue={processo.prazo_dias} />
                   </div>
                 </div>
+                <p className="text-[.72rem] text-[var(--text-muted)]" style={{ marginTop: '-0.35rem' }}>
+                  Prazo pra responder: {fmtData(processo.prazo_resposta)}
+                </p>
 
                 <div className="grid2">
                   <div className="form-group" style={{ marginBottom: 0 }}>
