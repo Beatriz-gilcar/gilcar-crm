@@ -7,8 +7,8 @@ drop policy if exists "holerites storage: so quem gerencia holerites sobe arquiv
 drop policy if exists "holerites storage: so quem gerencia holerites substitui" on storage.objects;
 drop policy if exists "holerites storage: so quem gerencia holerites apaga" on storage.objects;
 
-delete from storage.objects where bucket_id = 'holerites';
-delete from storage.buckets where id = 'holerites';
+-- O bucket em si (já vazio) foi apagado à parte pela Storage API — o
+-- Supabase bloqueia DELETE direto em storage.objects/storage.buckets via SQL.
 
 drop table if exists holerite_eventos;
 drop table if exists holerites;
