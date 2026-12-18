@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { Topbar } from '@/components/Topbar'
 import { podeVerTudo, isGerenciaCargo } from '@/lib/membros'
+import { processoTipoLabel, PRIORIDADES } from '@/lib/processos'
 import { criarProcesso } from '../actions'
 
 type ProfileSummary = { nome: string; cargo: string; unidade_id: string | null }
@@ -63,9 +64,21 @@ export default async function NewProcessoPage({
               </p>
             )}
 
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label>Número do processo</label>
-              <input name="numero" type="text" required />
+            <div className="grid2">
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label>Número do processo</label>
+                <input name="numero" type="text" required />
+              </div>
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label>Prioridade</label>
+                <select name="prioridade" defaultValue="P3">
+                  {PRIORIDADES.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             {isAdmin ? (
@@ -88,33 +101,77 @@ export default async function NewProcessoPage({
 
             <div className="grid2">
               <div className="form-group" style={{ marginBottom: 0 }}>
-                <label>Placa do veículo</label>
-                <input name="veiculo_placa" type="text" className="uppercase" placeholder="Opcional" />
+                <label>Nome do autor (cliente)</label>
+                <input name="autor" type="text" required />
               </div>
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label>Contato do cliente</label>
+                <input name="contato" type="text" placeholder="Telefone ou e-mail" />
+              </div>
+            </div>
+
+            <div className="grid2">
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label>Vendedor</label>
                 <input name="vendedor" type="text" placeholder="Opcional" />
               </div>
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label>Gerente responsável</label>
+                <input name="gerente_responsavel" type="text" placeholder="Opcional" />
+              </div>
+            </div>
+
+            <div className="grid2">
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label>Placa do veículo</label>
+                <input name="veiculo_placa" type="text" className="uppercase" placeholder="Opcional" />
+              </div>
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label>Data da venda</label>
+                <input name="data_venda" type="date" />
+              </div>
             </div>
 
             <div className="form-group" style={{ marginBottom: 0 }}>
-              <label>Gerente responsável</label>
-              <input name="gerente_responsavel" type="text" placeholder="Opcional" />
+              <label>Tipo</label>
+              <select name="tipo" defaultValue="">
+                <option value="">Não informado</option>
+                {Object.entries(processoTipoLabel).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="form-group" style={{ marginBottom: 0 }}>
-              <label>Autor</label>
-              <input name="autor" type="text" required />
+              <label>O que o cliente pede</label>
+              <textarea name="pedido_cliente" rows={2} placeholder="Danos morais, danos materiais, reembolso..." />
+            </div>
+
+            <div className="sec-title mt-2" style={{ borderBottom: 'none', paddingBottom: 0, fontSize: '.78rem' }}>
+              Pedido do advogado
             </div>
 
             <div className="form-group" style={{ marginBottom: 0 }}>
-              <label>Motivo</label>
-              <textarea name="motivo" rows={2} />
+              <label>O que o advogado pediu</label>
+              <textarea name="advogado_pedido" rows={2} />
+            </div>
+
+            <div className="grid2">
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label>Quando pediu</label>
+                <input name="advogado_pedido_em" type="date" />
+              </div>
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label>Prazo pra responder</label>
+                <input name="prazo_resposta" type="date" />
+              </div>
             </div>
 
             <div className="form-group" style={{ marginBottom: 0 }}>
-              <label>Data da audiência</label>
-              <input name="data_audiencia" type="date" />
+              <label>Responsável por juntar as provas</label>
+              <input name="responsavel_provas" type="text" placeholder="Opcional" />
             </div>
 
             <button type="submit" className="btn btn-red mt-1 self-start">
