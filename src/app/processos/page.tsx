@@ -26,6 +26,7 @@ type ProcessoRow = {
   status: string
   prazo_resposta: string | null
   checklist: Checklist | null
+  whatsapp_enviado_em: string | null
   unidades: { nome: string } | null
 }
 
@@ -84,7 +85,7 @@ export default async function ProcessosPage({
   let query = supabase
     .from('processos')
     .select(
-      'id, numero, autor, veiculo_placa, vendedor, gerente_responsavel, tipo, status, prazo_resposta, checklist, unidades(nome)'
+      'id, numero, autor, veiculo_placa, vendedor, gerente_responsavel, tipo, status, prazo_resposta, checklist, whatsapp_enviado_em, unidades(nome)'
     )
     .order('prazo_resposta', { ascending: true, nullsFirst: false })
 
@@ -227,6 +228,11 @@ export default async function ProcessosPage({
                           Gerente responsável: {p.gerente_responsavel}
                         </p>
                       )}
+                      <p className="text-[.72rem] normal-case text-[var(--text-muted)]">
+                        {p.whatsapp_enviado_em
+                          ? `Enviado por WhatsApp em ${new Date(p.whatsapp_enviado_em).toLocaleDateString('pt-BR')}`
+                          : 'Ainda não enviado por WhatsApp'}
+                      </p>
                       <div className="flex items-center justify-between gap-2">
                         <p
                           className="text-[.72rem] normal-case"
