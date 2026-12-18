@@ -18,18 +18,6 @@ export const processoTipoLabel: Record<string, string> = {
   atendimento: 'Atendimento',
 }
 
-export const PRIORIDADES = ['P1', 'P2', 'P3', 'P4'] as const
-export type Prioridade = (typeof PRIORIDADES)[number]
-
-// P1 = mais urgente (vermelho), P4 = mais tranquilo (cinza) — mesma lógica
-// de "quanto mais baixo o número, mais grave" usada pelo advogado.
-export const prioridadeBadgeClass: Record<string, string> = {
-  P1: 'badge-rejeitado',
-  P2: 'badge-pendente',
-  P3: 'badge-neutro',
-  P4: 'badge-aprovado',
-}
-
 export const DOCUMENTO_CATEGORIAS: { chave: string; titulo: string; descricao: string }[] = [
   { chave: 'conversas', titulo: 'Conversas', descricao: 'Prints e exportação das conversas com o cliente' },
   { chave: 'servicos_pecas', titulo: 'Serviços e peças', descricao: 'Notas dos serviços feitos (OS) e das peças compradas' },

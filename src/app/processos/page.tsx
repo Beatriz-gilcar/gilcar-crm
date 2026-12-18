@@ -8,8 +8,6 @@ import {
   processoStatusLabel,
   processoStatusBadgeClass,
   processoTipoLabel,
-  prioridadeBadgeClass,
-  PRIORIDADES,
   percentChecklist,
   diasParaPrazo,
   type Checklist,
@@ -25,7 +23,6 @@ type ProcessoRow = {
   vendedor: string | null
   gerente_responsavel: string | null
   tipo: string | null
-  prioridade: string
   status: string
   prazo_resposta: string | null
   checklist: Checklist | null
@@ -38,13 +35,12 @@ export default async function ProcessosPage({
   searchParams: Promise<{
     unidade_id?: string
     status?: string
-    prioridade?: string
     tipo?: string
     gerente_responsavel?: string
     busca?: string
   }>
 }) {
-  const { unidade_id, status, prioridade, tipo, gerente_responsavel, busca } = await searchParams
+  const { unidade_id, status, tipo, gerente_responsavel, busca } = await searchParams
   const supabase = await createClient()
 
   const {
@@ -88,13 +84,12 @@ export default async function ProcessosPage({
   let query = supabase
     .from('processos')
     .select(
-      'id, numero, autor, veiculo_placa, vendedor, gerente_responsavel, tipo, prioridade, status, prazo_resposta, checklist, unidades(nome)'
+      'id, numero, autor, veiculo_placa, vendedor, gerente_responsavel, tipo, status, prazo_resposta, checklist, unidades(nome)'
     )
     .order('prazo_resposta', { ascending: true, nullsFirst: false })
 
   if (unidadeFiltro) query = query.eq('unidade_id', unidadeFiltro)
   if (status) query = query.eq('status', status)
-  if (prioridade) query = query.eq('prioridade', prioridade)
   if (tipo) query = query.eq('tipo', tipo)
   if (gerente_responsavel) query = query.eq('gerente_responsavel', gerente_responsavel)
   if (busca) {
@@ -168,13 +163,6 @@ export default async function ProcessosPage({
               </div>
               <div className="chip-row">
                 <ToggleGroup
-                  name="prioridade"
-                  defaultValue={prioridade ?? ''}
-                  options={[{ value: '', label: 'Todas prioridades' }, ...PRIORIDADES.map((p) => ({ value: p, label: p }))]}
-                />
-              </div>
-              <div className="chip-row">
-                <ToggleGroup
                   name="tipo"
                   defaultValue={tipo ?? ''}
                   options={[
@@ -220,14 +208,15 @@ export default async function ProcessosPage({
                         <span className="font-semibold text-white">
                           {p.numero} — {p.autor}
                         </span>
-                        <span className={`badge ${prioridadeBadgeClass[p.prioridade]}`}>{p.prioridade}</span>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
                         <span className={`badge ${processoStatusBadgeClass[p.status]}`}>
                           {processoStatusLabel[p.status] ?? p.status}
                         </span>
-                        {p.tipo && <span className="badge badge-neutro">{processoTipoLabel[p.tipo] ?? p.tipo}</span>}
                       </div>
+                      {p.tipo && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="badge badge-neutro">{processoTipoLabel[p.tipo] ?? p.tipo}</span>
+                        </div>
+                      )}
                       <p className="text-[.78rem] normal-case text-[var(--text-muted)]">
                         {p.unidades?.nome ?? '—'}
                         {p.veiculo_placa ? ` · ${p.veiculo_placa}` : ''}

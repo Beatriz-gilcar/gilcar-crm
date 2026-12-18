@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { Topbar } from '@/components/Topbar'
 import { podeVerTudo, isGerenciaCargo } from '@/lib/membros'
-import { processoTipoLabel, PRIORIDADES } from '@/lib/processos'
+import { processoTipoLabel } from '@/lib/processos'
 import { criarProcesso } from '../actions'
 
 type ProfileSummary = { nome: string; cargo: string; unidade_id: string | null }
@@ -64,21 +64,9 @@ export default async function NewProcessoPage({
               </p>
             )}
 
-            <div className="grid2">
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label>Número do processo</label>
-                <input name="numero" type="text" required />
-              </div>
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label>Prioridade</label>
-                <select name="prioridade" defaultValue="P3">
-                  {PRIORIDADES.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label>Número do processo</label>
+              <input name="numero" type="text" required />
             </div>
 
             {isAdmin ? (

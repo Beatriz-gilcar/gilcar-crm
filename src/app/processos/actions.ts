@@ -18,7 +18,6 @@ function processoFields(formData: FormData) {
   const contato = (formData.get('contato') as string)?.trim() || null
   const tipo = (formData.get('tipo') as string) || null
   const pedido_cliente = (formData.get('pedido_cliente') as string)?.trim() || null
-  const prioridade = (formData.get('prioridade') as string) || 'P3'
   const status = (formData.get('status') as string) || 'aguardando_provas'
   const advogado_pedido = (formData.get('advogado_pedido') as string)?.trim() || null
   const advogado_pedido_em = (formData.get('advogado_pedido_em') as string) || null
@@ -41,7 +40,6 @@ function processoFields(formData: FormData) {
     contato,
     tipo,
     pedido_cliente,
-    prioridade,
     status,
     advogado_pedido,
     advogado_pedido_em,

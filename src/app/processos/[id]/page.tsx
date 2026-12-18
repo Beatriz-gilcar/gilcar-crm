@@ -8,8 +8,6 @@ import { podeVerTudo, isGerenciaCargo } from '@/lib/membros'
 import {
   processoStatusLabel,
   processoTipoLabel,
-  prioridadeBadgeClass,
-  PRIORIDADES,
   DOCUMENTO_CATEGORIAS,
   CHECKLIST_PROVAS,
   percentChecklist,
@@ -31,7 +29,6 @@ type ProcessoDetail = {
   contato: string | null
   tipo: string | null
   pedido_cliente: string | null
-  prioridade: string
   status: string
   advogado_pedido: string | null
   advogado_pedido_em: string | null
@@ -84,7 +81,7 @@ export default async function ProcessoDetailPage({
   const { data: processo } = await supabase
     .from('processos')
     .select(
-      'id, numero, unidade_id, veiculo_placa, data_venda, vendedor, gerente_responsavel, autor, contato, tipo, pedido_cliente, prioridade, status, advogado_pedido, advogado_pedido_em, prazo_resposta, responsavel_provas, provas_enviadas_em, acordo_desfecho, causa_raiz, resumo, checklist, unidades(nome)'
+      'id, numero, unidade_id, veiculo_placa, data_venda, vendedor, gerente_responsavel, autor, contato, tipo, pedido_cliente, status, advogado_pedido, advogado_pedido_em, prazo_resposta, responsavel_provas, provas_enviadas_em, acordo_desfecho, causa_raiz, resumo, checklist, unidades(nome)'
     )
     .eq('id', id)
     .single<ProcessoDetail>()
@@ -134,7 +131,9 @@ export default async function ProcessoDetailPage({
               {processo.numero} — {processo.autor}
             </div>
             <span className="badge badge-neutro">{processoStatusLabel[processo.status] ?? processo.status}</span>
-            <span className={`badge ${prioridadeBadgeClass[processo.prioridade]}`}>{processo.prioridade}</span>
+            <a href={`/processos/${processo.id}/pdf`} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm ml-auto">
+              Exportar PDF
+            </a>
           </div>
 
           {!podeEditar ? (
@@ -169,21 +168,9 @@ export default async function ProcessoDetailPage({
 
                 <input type="hidden" name="id" value={processo.id} />
 
-                <div className="grid2">
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label>Número do processo</label>
-                    <input name="numero" type="text" required defaultValue={processo.numero} />
-                  </div>
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label>Prioridade</label>
-                    <select name="prioridade" defaultValue={processo.prioridade}>
-                      {PRIORIDADES.map((p) => (
-                        <option key={p} value={p}>
-                          {p}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label>Número do processo</label>
+                  <input name="numero" type="text" required defaultValue={processo.numero} />
                 </div>
 
                 {isAdmin ? (
